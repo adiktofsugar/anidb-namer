@@ -60,9 +60,13 @@ export class AniDbClient {
 }
 
 function toAnime(raw: AniDbAnime): Anime {
-  const englishTitle = raw.titles.find((t) => t.language === "en" && t.type === "official");
-  const mainTitle = raw.titles.find((t) => t.type === "main") ?? raw.titles[0];
-  const displayTitle = (englishTitle ?? mainTitle).title;
+  let officialEnglish: string | undefined;
+  let main: string | undefined;
+  for (const { type, language, title } of raw.titles) {
+    if (type === "official" && language === "en") officialEnglish ??= title;
+    if (type === "main") main ??= title;
+  }
+  const displayTitle = officialEnglish ?? main ?? raw.titles[0]?.title ?? "";
 
   const regularEpisodes = raw.episodes.filter((e) => e.type === REGULAR_EPISODE);
   const episodes: Episode[] = regularEpisodes.map((e) => ({
@@ -80,8 +84,9 @@ function toAnime(raw: AniDbAnime): Anime {
 }
 
 function pickEpisodeTitle(titles: AniDbTitle[]): string {
-  const english = titles.find((t) => t.language === "en");
-  const romaji = titles.find((t) => t.language === "x-jat");
-  const chosen = english ?? romaji ?? titles[0];
-  return chosen?.title ?? "";
+  const titleByLanguage: Record<string, string> = {};
+  for (const { language, title } of titles) {
+    titleByLanguage[language] ??= title;
+  }
+  return titleByLanguage.en ?? titleByLanguage["x-jat"] ?? titles[0]?.title ?? "";
 }
