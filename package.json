@@ -1,0 +1,39 @@
+{
+  "name": "anidb-namer",
+  "version": "1.0.0",
+  "description": "Interactively rename anime files using AniDB data",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/main.ts"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "anidbjs": "^2.4.4",
+    "anitomy": "^0.0.35",
+    "env-paths": "^4.0.0",
+    "fuse.js": "^7.5.0",
+    "minimist": "^1.2.8",
+    "progress": "^2.0.3",
+    "prompts": "^2.4.2",
+    "reflect-metadata": "^0.2.2",
+    "sanitize-filename": "^1.6.5",
+    "saxes": "^6.0.0",
+    "tsx": "^4.23.16",
+    "tsyringe": "^4.10.0"
+  },
+  "devDependencies": {
+    "@types/minimist": "^1.2.5",
+    "@types/node": "^26.6.12",
+    "@types/progress": "^2.0.7",
+    "@types/prompts": "^2.4.9",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "anidb-name": "bin/anidb-name.js"
+  },
+  "private": true
+}
