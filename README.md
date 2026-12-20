@@ -38,6 +38,14 @@ decorator metadata, so every constructor parameter needs an explicit `@inject(To
 Outside dependencies (fs, fetch, anidbjs, anitomy) are injected via tokens in
 `src/tokens.ts` and registered in `src/container.ts`.
 
+## AniDB client registration
+
+The AniDB client names in `src/config.ts` belong to this project. If you fork it or reuse
+the code, please register your own client on AniDB (create a project under your account,
+then add an HTTP client to it) and put its name there instead. AniDB registers HTTP and UDP
+clients separately, and a client only works with the API it was registered for. This
+project uses the HTTP API.
+
 ## AniDB etiquette
 
 AniDB bans clients that hammer the API. Anime responses are cached for 24h in
