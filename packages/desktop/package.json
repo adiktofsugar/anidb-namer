@@ -1,0 +1,45 @@
+{
+  "name": "@anidb-namer/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rename anime files using AniDB data, in a window",
+  "main": "out/main/index.cjs",
+  "scripts": {
+    "start": "install-electron && electron-vite dev",
+    "build": "wireit",
+    "e2e-test": "wireit",
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig src/renderer/tsconfig.json"
+  },
+  "wireit": {
+    "build": {
+      "command": "electron-vite build",
+      "files": [
+        "src/**",
+        "!src/**/__test__/**",
+        "electron.vite.config.ts",
+        "tsconfig.json",
+        "../../tsconfig.json",
+        "../core/src/**",
+        "../core/package.json"
+      ],
+      "output": [
+        "out/**"
+      ]
+    },
+    "e2e-test": {
+      "command": "install-electron && playwright test",
+      "dependencies": [
+        "build"
+      ]
+    }
+  },
+  "dependencies": {
+    "@anidb-namer/core": "*",
+    "mobx": "^7.1.8",
+    "pathe": "^2.0.3",
+    "reflect-metadata": "^0.2.2",
+    "svelte": "^5.63.0",
+    "tsyringe": "^4.10.0"
+  }
+}

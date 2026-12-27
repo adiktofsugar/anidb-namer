@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Separate from the Node side: DOM types clash with Node's in core's services.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "svelte"]
+  },
+  "include": ["src"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
+}

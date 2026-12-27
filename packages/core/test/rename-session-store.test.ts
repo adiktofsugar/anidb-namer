@@ -55,6 +55,49 @@ describe("RenameSessionStore", () => {
     expect(session.canApply).toBe(true);
   });
 
+  describe("isExactMatch", () => {
+    const names = ["Sousou no Frieren - 01.mkv", "Sousou no Frieren - 02.mkv"];
+
+    beforeEach(() => loadAnime(frieren.aid));
+
+    it("is true when every file has a free target, ignoring skipped files", async () => {
+      await loadFolder([...names, "Other Show - 01.mkv"]);
+      expect(session.skipped).toHaveLength(1);
+      expect(session.isExactMatch).toBe(true);
+    });
+
+    it("is false with nothing loaded", () => {
+      expect(session.isExactMatch).toBe(false);
+    });
+
+    it("is false when a file has no episode, an unknown one, or a duplicate", async () => {
+      await loadFolder(names);
+      for (const episode of [null, 99, 1]) {
+        session.setEpisode(1, episode);
+        await session.whenTargetsChecked();
+        expect(session.isExactMatch).toBe(false);
+      }
+    });
+
+    it("is false when a target exists, including after reloading the same folder", async () => {
+      api.existing.add(FRIEREN_01);
+      await loadFolder(names);
+      expect(session.isExactMatch).toBe(false);
+      await loadFolder(names);
+      expect(session.isExactMatch).toBe(false);
+    });
+
+    it("is false until the target check finishes", async () => {
+      api.files.set("/shows", names);
+      await flowResult(session.loadFolder("/shows", 0));
+      session.setEpisode(1, 3);
+      expect(session.checkingTargets).toBe(true);
+      expect(session.isExactMatch).toBe(false);
+      await session.whenTargetsChecked();
+      expect(session.isExactMatch).toBe(true);
+    });
+  });
+
   it("flags unknown episodes and existing targets", async () => {
     await loadAnime(frieren.aid);
     api.existing.add(FRIEREN_01);

@@ -44,6 +44,8 @@ export class RenameSessionStore {
   applyProgress: ApplyProgress | null = null;
   result: RenameResult | null = null;
 
+  /** Makes a reload with unchanged targets re-check them, since the disk may have changed. */
+  private planVersion = 0;
   /** Only the newest existence check may update state. */
   private latestTargetCheck = 0;
   private disposeTargetCheck: IReactionDisposer;
@@ -69,7 +71,11 @@ export class RenameSessionStore {
       },
       { autoBind: true },
     );
-    this.disposeTargetCheck = reaction(() => this.targetPaths, this.checkTargets, { equals: compareStructural });
+    this.disposeTargetCheck = reaction(
+      () => ({ planVersion: this.planVersion, paths: this.targetPaths }),
+      ({ paths }) => this.checkTargets(paths),
+      { equals: compareStructural },
+    );
   }
 
   get anime(): Anime | null {
@@ -163,6 +169,13 @@ export class RenameSessionStore {
     return this.anime !== null && anyTarget && !this.hasDuplicates;
   }
 
+  /** Every file has a new name and nothing is wrong, so the plan needs no fixing by hand. */
+  get isExactMatch(): boolean {
+    const everyFileHasTarget = this.targets.every((target) => target !== null);
+    const hasNoProblems = this.problems.size === 0;
+    return this.canApply && everyFileHasTarget && hasNoProblems && !this.checkingTargets;
+  }
+
   /** An --ep-offset that would fit the parsed numbers to AniDB's, when no offset is set. */
   get offsetSuggestion(): number | null {
     if (!this.anime || this.offset !== 0) {
@@ -249,6 +262,7 @@ export class RenameSessionStore {
     this.skipped = skipped;
     this.parsedEpisodes = parsedEpisodes;
     this.offset = offset;
+    this.planVersion += 1;
     this.existingTargets = [];
     this.applyProgress = null;
     this.result = null;

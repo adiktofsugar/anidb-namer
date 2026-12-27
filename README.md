@@ -30,7 +30,10 @@ npm install
 ```sh
 npm test            # vitest, all packages
 npm run typecheck   # tsc, all packages
-npm start -- <args> # run the CLI without linking
+npm start           # desktop app, with hot reload
+npm run build       # build the desktop app (skipped if nothing changed)
+npm run e2e-test    # build if needed, then drive the real app with Playwright (Linux)
+npm run cli -- <args> # run the CLI without linking
 ```
 
 npm workspaces:
@@ -46,6 +49,8 @@ npm workspaces:
   - Stores and shared code import nothing from Node, so a browser renderer can use them
     via `@anidb-namer/core/stores` and `@anidb-namer/core/shared`.
 - `packages/cli`: the `anidb-name` terminal UI, rendering the stores with prompts.
+- `packages/desktop`: the Electron app. The stores run in the Svelte renderer; the services
+  run in the main process, reached over IPC.
 
 Classes are wired with tsyringe. tsx and vitest compile with esbuild/oxc, which can't emit
 decorator metadata, so every constructor parameter needs an explicit `@inject(Token)`.

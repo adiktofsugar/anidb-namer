@@ -12,10 +12,23 @@ stores) with the CLI. The terminal UI was good enough to prove the idea; real ed
 - Stores and shared code are Node-free and reach the outside world only through the
   injected `NamerApi` (`NAMER_API` token). The CLI injects `LocalNamerApi`.
 
+## Done (Step 2)
+
+- `packages/desktop`: an electron-vite app running the shared stores in the renderer through
+  `IpcNamerApi`, with `LocalNamerApi` in the main process.
+- `fromMobx(() => expr)` makes store state reactive in Svelte.
+- A bare screen: look up an anime, choose a folder, preview, and rename. Renaming is only
+  enabled when every file matches an episode with no problems
+  (`RenameSessionStore.isExactMatch`).
+- `npm run e2e-test` renames real files through the built app.
+
 ## Decisions
 
-- **Electron**, scaffolded with Electron Forge's official `vite-typescript` template
-  (Forge 8.1 / Electron 45 as of Dec 2026).
+- **Electron**, built with **electron-vite**.
+  - Rejected: Electron Forge. Its main extra is packaging, which can be added separately, and
+    its Vite plugin is experimental and needed workarounds for npm workspaces.
+  - Rejected: esbuild or Rspack. Svelte's official plugin is for Vite, and Vitest already
+    brings Vite in.
 - **Svelte 5** renderer.
 - **MobX 7 stores live in the renderer.** Services stay in the main process behind
   `NamerApi`. The renderer injects an `IpcNamerApi` under `NAMER_API`, so the stores are
@@ -46,40 +59,17 @@ stores) with the CLI. The terminal UI was good enough to prove the idea; real ed
   [Electrobun v1 announcement](https://blackboard.sh/blog/electrobun-v1/),
   [Tauri: Node.js as a sidecar](https://v2.tauri.app/learn/sidecar-nodejs/),
   [Flutter desktop docs](https://docs.flutter.dev/platform-integration/desktop),
-  [Wails releases](https://github.com/wailsapp/wails/releases),
-  [Electron Forge Vite + TypeScript template](https://electronforge.io/templates/vite-+-typescript).
+  [Wails releases](https://github.com/wailsapp/wails/releases).
 
 ## Remaining work
 
-1. `packages/desktop` from the Forge `vite-typescript` template, added to the workspaces.
-2. **Check early** that Forge's Vite build keeps tsyringe's parameter decorators (it needs
-   legacy `experimentalDecorators`) for both the main process and the renderer (stores use
-   `@scoped` + `@inject`).
-3. Main process:
-   - Call `registerDependencies(container)` and resolve `LocalNamerApi`.
-   - One generic bridge: `ipcMain.handle("namer:<method>", ...)` for each `NamerApi`
-     method.
-   - Turn progress callbacks (`searchTitles`, `applyRenames`) into
-     `webContents.send("namer:progress", requestId, ...)`.
-   - A native folder picker (`dialog.showOpenDialog`).
-4. Preload: `contextBridge.exposeInMainWorld` with `invoke(method, args)`,
-   `onProgress(...)`, and `pickFolder()`.
-5. Renderer:
-   - `IpcNamerApi` implements `NamerApi` over the preload bridge and matches progress
-     events to calls by request ID.
-   - A child container registers it as `NAMER_API` and resolves `AnimeStore` /
-     `RenameSessionStore`.
-   - Import only `@anidb-namer/core/stores` and `@anidb-namer/core/shared` (never the
-     package root, which pulls in Node services).
-6. `fromMobx(() => expr)` Svelte adapter: Svelte's `createSubscriber` plus a MobX
-   `reaction`, so components re-render on store changes. There's no maintained library;
-   `svelte-mobx` was last updated in 2022.
-7. First screen:
-   - Anime input with search results.
-   - Folder picker (and drag-and-drop).
-   - Editable `original -> new` list with problem markers, the offset hint, and Apply with
-     progress.
-8. Packaging with Forge makers for Linux, Windows, and macOS.
+1. Editing the plan: change or clear a file's episode, set the offset (with the offset hint),
+   and apply a plan where some files are left out.
+2. Drag-and-drop for folders.
+3. Styling and layout.
+4. Packaging for Linux, Windows, and macOS with electron-builder or `@electron/packager`,
+   pointed at `packages/desktop/out`. Everything is bundled, so no `node_modules` are needed.
+   Packagers may want `electron` in the desktop package's own `devDependencies`.
 
 ## Facts to remember
 
@@ -105,3 +95,10 @@ stores) with the CLI. The terminal UI was good enough to prove the idea; real ed
 - tsx only applies tsconfig to files its `include` covers, and it finds tsconfig from the
   cwd. The CLI launcher passes the repo's tsconfig explicitly, and anything else that runs
   TS (Electron dev) has to as well.
+- electron-vite leaves `dependencies` unbundled by default. `externalizeDeps: false` is needed
+  because core ships TypeScript source.
+- Electron downloads its binary on first launch, not at install, but electron-vite expects it
+  to exist. The scripts run `install-electron` first.
+- The renderer has its own tsconfig: DOM types clash with Node's in core's services.
+- An episode number only means something for the anime it was matched against. After changing
+  the anime, load the folder again before applying.

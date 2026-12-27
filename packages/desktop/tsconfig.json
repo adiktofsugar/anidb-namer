@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler"
+  },
+  "include": ["src/main", "src/preload", "src/ipc", "e2e", "*.ts", "../core/src/services/types/*.d.ts"]
+}
