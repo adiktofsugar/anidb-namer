@@ -1,5 +1,5 @@
 import { makeAutoObservable } from "mobx";
-import { inject, Lifecycle, scoped } from "tsyringe";
+import { inject, singleton } from "tsyringe";
 import { NAMER_API, type NamerApi } from "../api/namer-api.ts";
 import type { Anime, SearchResult } from "../shared/anime.ts";
 import { type AnimeRef, AnimeRefParser } from "../shared/anime-ref-parser.ts";
@@ -20,7 +20,7 @@ export interface DownloadState {
 }
 
 /** Which anime we're renaming for: resolving a URL / ID / name, and searching by name. */
-@scoped(Lifecycle.ContainerScoped)
+@singleton()
 export class AnimeStore {
   status: AnimeStatus = "idle";
   error: string | null = null;

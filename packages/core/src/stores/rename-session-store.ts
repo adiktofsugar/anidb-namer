@@ -1,5 +1,5 @@
 import { compareStructural, type IReactionDisposer, makeAutoObservable, reaction, toJS, when } from "mobx";
-import { inject, Lifecycle, scoped } from "tsyringe";
+import { inject, singleton } from "tsyringe";
 import { NAMER_API, type NamerApi } from "../api/namer-api.ts";
 import type { Anime, EpisodeRange, PlanEntry, RenameResult } from "../shared/anime.ts";
 import { EpisodeOffset } from "../shared/episode-offset.ts";
@@ -30,9 +30,13 @@ export interface ApplyProgress {
  * The editable rename plan for the anime in `AnimeStore`: which files, which episodes,
  * what they'd be called, what's wrong, and applying it.
  */
-@scoped(Lifecycle.ContainerScoped)
+@singleton()
 export class RenameSessionStore {
   entries: PlanEntry[] = [];
+  /** False until files are loaded, so "nothing loaded" differs from "nothing matched". */
+  isLoaded = false;
+  /** The anime the episodes were matched against, or null if the user gave them directly. */
+  matchedAid: number | null = null;
   /** Files left out because they didn't look like this series. */
   skipped: string[] = [];
   /** Raw episode numbers parsed from filenames, before the offset. */
@@ -80,6 +84,14 @@ export class RenameSessionStore {
 
   get anime(): Anime | null {
     return this.animeStore.anime;
+  }
+
+  /** False after the anime changes: matched episode numbers only fit the anime they came from. */
+  get isPlanCurrent(): boolean {
+    if (!this.isLoaded || !this.anime) {
+      return false;
+    }
+    return this.matchedAid === null || this.matchedAid === this.anime.aid;
   }
 
   /** One per entry: where it would be renamed to, or null if it has no usable episode. */
@@ -166,7 +178,7 @@ export class RenameSessionStore {
 
   get canApply(): boolean {
     const anyTarget = this.targetPaths.length > 0;
-    return this.anime !== null && anyTarget && !this.hasDuplicates;
+    return this.isPlanCurrent && anyTarget && !this.hasDuplicates;
   }
 
   /** Every file has a new name and nothing is wrong, so the plan needs no fixing by hand. */
@@ -188,14 +200,16 @@ export class RenameSessionStore {
   *loadFolder(folder: string, offset: number) {
     const anime = this.requireAnime();
     const plainAnime = toJS(anime);
+    // If loading fails, the old plan's paths may be stale, so it mustn't stay usable.
+    this.clearPlan();
     const files = yield* flowAwait(this.api.listFolder(folder));
     const plan = yield* flowAwait(this.api.planFolder(files, plainAnime, offset));
-    this.replacePlan(plan.entries, plan.skipped, plan.parsedEpisodes, offset);
+    this.replacePlan(plan.entries, plan.skipped, plan.parsedEpisodes, offset, plainAnime.aid);
   }
 
   /** One file as one episode. Doesn't need the anime yet. */
   loadSingle(file: string, episode: number): void {
-    this.replacePlan([{ source: file, episode }], [], [], 0);
+    this.replacePlan([{ source: file, episode }], [], [], 0, null);
   }
 
   /** Gives the range to the files in the order given. Doesn't need the anime yet. */
@@ -207,7 +221,7 @@ export class RenameSessionStore {
       );
     }
     const entries = files.map((file, index) => ({ source: file, episode: range.start + index }));
-    this.replacePlan(entries, [], [], 0);
+    this.replacePlan(entries, [], [], 0, null);
   }
 
   /** null leaves the file out. */
@@ -220,6 +234,9 @@ export class RenameSessionStore {
 
   *apply() {
     const anime = this.requireAnime();
+    if (!this.isPlanCurrent) {
+      throw new Error("The files haven't been matched to this anime; load them again");
+    }
     const plainEntries = this.entries.map((entry) => ({ source: entry.source, episode: entry.episode }));
     const plainAnime = toJS(anime);
     this.applyProgress = { done: 0, total: plainEntries.length };
@@ -257,7 +274,20 @@ export class RenameSessionStore {
     this.disposeTargetCheck();
   }
 
-  private replacePlan(entries: PlanEntry[], skipped: string[], parsedEpisodes: number[], offset: number): void {
+  private clearPlan(): void {
+    this.replacePlan([], [], [], 0, null);
+    this.isLoaded = false;
+  }
+
+  private replacePlan(
+    entries: PlanEntry[],
+    skipped: string[],
+    parsedEpisodes: number[],
+    offset: number,
+    matchedAid: number | null,
+  ): void {
+    this.isLoaded = true;
+    this.matchedAid = matchedAid;
     this.entries = entries;
     this.skipped = skipped;
     this.parsedEpisodes = parsedEpisodes;

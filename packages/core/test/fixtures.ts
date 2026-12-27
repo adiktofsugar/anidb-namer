@@ -1,6 +1,5 @@
 import { parse as parseFilename } from "anitomy";
-import { container, type DependencyContainer } from "tsyringe";
-import { NAMER_API, type NamerApi } from "../src/api/namer-api.ts";
+import type { NamerApi } from "../src/api/namer-api.ts";
 import { FilenameParser } from "../src/services/filename-parser.ts";
 import { RenamePlanner } from "../src/services/rename-planner.ts";
 import { SeriesMatcher } from "../src/services/series-matcher.ts";
@@ -87,11 +86,4 @@ export class FakeNamerApi implements NamerApi {
     });
     return result;
   }
-}
-
-/** A child container with the fake API, so each test gets fresh stores. */
-export function storeContainer(api: NamerApi): DependencyContainer {
-  const child = container.createChildContainer();
-  child.register(NAMER_API, { useValue: api });
-  return child;
 }

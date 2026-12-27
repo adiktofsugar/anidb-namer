@@ -13,8 +13,6 @@
 
   let query = $state("");
   let folder = $state<string | null>(null);
-  /** The anime the current plan was matched against. */
-  let plannedAid = $state<number | null>(null);
   let busy = $state(false);
   let actionError = $state<string | null>(null);
 
@@ -33,6 +31,7 @@
       problems: (session.problems.get(entry.source) ?? []).map((problem) => problem.message),
     })),
     skipped: session.skipped.map((file) => path.basename(file)),
+    isCurrent: session.isPlanCurrent,
     isExactMatch: session.isExactMatch,
     checkingTargets: session.checkingTargets,
     progress: session.applyProgress,
@@ -45,8 +44,7 @@
     const download = lookup.current.download;
     return download?.total ? download.received / download.total : undefined;
   });
-  const planIsCurrent = $derived(anime !== null && plannedAid === anime.aid);
-  const canApply = $derived(planIsCurrent && plan.current.isExactMatch && plan.current.result === null && !busy);
+  const canApply = $derived(plan.current.isExactMatch && plan.current.result === null && !busy);
 
   /** Runs one action at a time, so results can't land on a newer choice of anime or folder. */
   async function run(action: () => Promise<void>) {
@@ -61,18 +59,10 @@
     }
   }
 
-  /**
-   * Episode numbers are only right for the anime they were matched against, so a new anime
-   * needs a new plan before anything can be renamed.
-   */
   async function planFolder() {
-    plannedAid = null;
-    const aid = animeStore.anime?.aid;
-    if (folder === null || aid === undefined) {
-      return;
+    if (folder !== null && animeStore.anime) {
+      await flowResult(session.loadFolder(folder, 0));
     }
-    await flowResult(session.loadFolder(folder, 0));
-    plannedAid = aid;
   }
 
   function lookUp(event: SubmitEvent) {
@@ -154,7 +144,7 @@
     {#if folder}<code>{folder}</code>{/if}
   {/if}
 
-  {#if planIsCurrent}
+  {#if plan.current.isCurrent}
     <table>
       <thead>
         <tr><th>Original</th><th>New</th><th>Problems</th></tr>

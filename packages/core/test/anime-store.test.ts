@@ -1,7 +1,8 @@
 import { flowResult } from "mobx";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AnimeRefParser } from "../src/shared/anime-ref-parser.ts";
 import { AnimeStore } from "../src/stores/anime-store.ts";
-import { FakeNamerApi, frieren, storeContainer } from "./fixtures.ts";
+import { FakeNamerApi, frieren } from "./fixtures.ts";
 
 describe("AnimeStore", () => {
   let api: FakeNamerApi;
@@ -9,7 +10,7 @@ describe("AnimeStore", () => {
 
   beforeEach(() => {
     api = new FakeNamerApi();
-    store = storeContainer(api).resolve(AnimeStore);
+    store = new AnimeStore(api, new AnimeRefParser());
   });
 
   it("resolves a URL straight to the anime", async () => {

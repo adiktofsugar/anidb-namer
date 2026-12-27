@@ -11,14 +11,13 @@ if (!target) {
   throw new Error("index.html has no #app element");
 }
 
-const windowContainer = container.createChildContainer();
-windowContainer.register(NAMER_API, { useValue: new IpcNamerApi(window.desktop) });
+container.register(NAMER_API, { useValue: new IpcNamerApi(window.desktop) });
 
 mount(App, {
   target,
   props: {
-    animeStore: windowContainer.resolve(AnimeStore),
-    session: windowContainer.resolve(RenameSessionStore),
+    animeStore: container.resolve(AnimeStore),
+    session: container.resolve(RenameSessionStore),
     pickFolder: window.desktop.pickFolder,
   },
 });

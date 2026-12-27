@@ -1,10 +1,12 @@
 import "reflect-metadata";
 import { styleText } from "node:util";
+import { container } from "tsyringe";
 import { UsageError, USAGE } from "./args-parser.ts";
 import { Cli } from "./cli.ts";
-import { createCliContainer } from "./cli-container.ts";
+import { registerCliDependencies } from "./cli-container.ts";
 
-const cli = createCliContainer().resolve(Cli);
+registerCliDependencies(container);
+const cli = container.resolve(Cli);
 
 try {
   await cli.run(process.argv.slice(2));

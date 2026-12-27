@@ -1,8 +1,11 @@
 import { flowResult } from "mobx";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AnimeRefParser } from "../src/shared/anime-ref-parser.ts";
+import { EpisodeOffset } from "../src/shared/episode-offset.ts";
+import { TargetNamer } from "../src/shared/target-namer.ts";
 import { AnimeStore } from "../src/stores/anime-store.ts";
 import { RenameSessionStore } from "../src/stores/rename-session-store.ts";
-import { FakeNamerApi, frieren, joblessS2, storeContainer } from "./fixtures.ts";
+import { FakeNamerApi, frieren, joblessS2 } from "./fixtures.ts";
 
 const FRIEREN_01 = "/shows/Frieren Beyond Journey's End - 01 - Episode 1.mkv";
 
@@ -13,11 +16,8 @@ describe("RenameSessionStore", () => {
 
   beforeEach(() => {
     api = new FakeNamerApi();
-    const scope = storeContainer(api);
-    animeStore = scope.resolve(AnimeStore);
-    session = scope.resolve(RenameSessionStore);
-    // The session reads the anime through the same container-scoped AnimeStore.
-    expect(scope.resolve(RenameSessionStore)).toBe(session);
+    animeStore = new AnimeStore(api, new AnimeRefParser());
+    session = new RenameSessionStore(api, animeStore, new TargetNamer(), new EpisodeOffset());
   });
 
   async function loadAnime(aid: number) {
@@ -159,6 +159,47 @@ describe("RenameSessionStore", () => {
       { source: "/shows/Sousou no Frieren - 01.mkv", episode: 1 },
       { source: "/shows/Sousou no Frieren - 02.mkv", episode: null },
     ]);
+  });
+
+  it("won't apply a folder matched against a different anime", async () => {
+    await loadAnime(frieren.aid);
+    await loadFolder(["Sousou no Frieren - 01.mkv"]);
+    expect(session.isPlanCurrent).toBe(true);
+
+    await loadAnime(joblessS2.aid);
+    expect(session.isPlanCurrent).toBe(false);
+    expect(session.canApply).toBe(false);
+    await expect(flowResult(session.apply())).rejects.toThrow(/load them again/);
+    expect(api.renameCalls).toEqual([]);
+  });
+
+  it("applies episodes the user gave to whichever anime is chosen", async () => {
+    session.loadSingle("/shows/x.mkv", 1);
+    expect(session.isPlanCurrent).toBe(false);
+
+    await loadAnime(frieren.aid);
+    expect(session.canApply).toBe(true);
+    await loadAnime(joblessS2.aid);
+    expect(session.canApply).toBe(true);
+  });
+
+  it("drops the old plan when reloading the folder fails", async () => {
+    await loadAnime(frieren.aid);
+    await loadFolder(["Sousou no Frieren - 01.mkv"]);
+    api.listFolder = async () => {
+      throw new Error("folder is gone");
+    };
+
+    await expect(flowResult(session.loadFolder("/shows", 0))).rejects.toThrow("folder is gone");
+    expect(session.isPlanCurrent).toBe(false);
+    expect(session.canApply).toBe(false);
+  });
+
+  it("is current but empty when no files match", async () => {
+    await loadAnime(frieren.aid);
+    await loadFolder(["Other Show - 01.mkv"]);
+    expect(session.isPlanCurrent).toBe(true);
+    expect(session.canApply).toBe(false);
   });
 
   it("refuses to load a folder without an anime", async () => {
