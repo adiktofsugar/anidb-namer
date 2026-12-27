@@ -59,6 +59,11 @@ process also uses it as the window icon, which is the only one Linux shows.
 `rocks.sackof.anidb-namer`, set in `packages/desktop/electron-builder.config.ts`. Windows treats
 a different ID as a different app, so changing it breaks upgrades for anyone who has it installed.
 
+## Watching the e2e tests
+
+On Linux the e2e tests run without opening a window. To watch them, use
+`SHOW_WINDOW=1 npm run e2e-test`. On Windows the window always shows.
+
 ## Testing an installed copy
 
 The e2e tests drive the local build by default. To test an installed copy, run them with Node on

@@ -8,6 +8,8 @@ const packageDir = path.resolve(import.meta.dirname, "..");
 /** Tests an installed copy of the app instead of the local build. */
 const installedExe = process.env.ANIDB_NAMER_EXE;
 const isWindows = process.platform === "win32";
+const isLinux = process.platform === "linux";
+const showWindow = process.env.SHOW_WINDOW === "1";
 const AID = 1;
 const OTHER_AID = 2;
 
@@ -30,10 +32,13 @@ test.beforeEach(async () => {
   await seedAnimeCache(appCacheDir, OTHER_AID, "Unrelated Series");
   await seedTitleDump(appCacheDir);
   const cacheVariable = isWindows ? "LOCALAPPDATA" : "XDG_CACHE_HOME";
-  const appToLaunch = installedExe ? { executablePath: installedExe } : { args: [packageDir] };
+  const appArgs = installedExe ? [] : [packageDir];
+  // Electron has no headless mode of its own, and only Chromium's Linux build can run without a display.
+  const displayArgs = isLinux && !showWindow ? ["--ozone-platform=headless"] : [];
 
   app = await _electron.launch({
-    ...appToLaunch,
+    executablePath: installedExe,
+    args: [...displayArgs, ...appArgs],
     env: { ...definedEnv(), [cacheVariable]: cacheHome },
   });
   await answerFolderDialog(folder);
