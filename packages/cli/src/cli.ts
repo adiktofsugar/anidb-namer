@@ -50,11 +50,13 @@ export class Cli {
     }
     this.reportSkipped();
     this.reportOffsetHint();
-    if (this.session.entries.length === 0) {
+    if (this.session.seriesEntries.length === 0) {
       console.log("No files matched this anime. Use --ep or --eps to pick files by hand.");
       return;
     }
 
+    // There are no checkboxes here: leaving a file out means clearing its episode.
+    this.session.selectSeries();
     const confirmed = await this.reviewPrompt.review();
     if (!confirmed) {
       console.log("Cancelled; nothing renamed.");
@@ -158,7 +160,7 @@ export class Cli {
 
   private async apply(): Promise<void> {
     const bar = new ProgressBar("Renaming [:bar] :current/:total", {
-      total: this.session.entries.length,
+      total: this.session.selectedEntries.length,
       width: 30,
     });
     const stopProgress = reaction(

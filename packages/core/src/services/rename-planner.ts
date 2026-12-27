@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { Anime, FolderPlan } from "../shared/anime.ts";
+import type { Anime, FolderPlan, PlannedFile } from "../shared/anime.ts";
 import { EpisodeOffset } from "../shared/episode-offset.ts";
 import { FilenameParser } from "./filename-parser.ts";
 import { SeriesMatcher } from "./series-matcher.ts";
@@ -14,21 +14,16 @@ export class RenamePlanner {
   ) {}
 
   fromFolder(files: string[], anime: Anime, offset: number): FolderPlan {
-    const plan: FolderPlan = { entries: [], skipped: [], parsedEpisodes: [] };
-    for (const file of files) {
-      const parsed = this.filenameParser.parse(file);
-      const isThisSeries = this.seriesMatcher.matches(file, parsed, anime);
-      if (!isThisSeries) {
-        plan.skipped.push(file);
-        continue;
-      }
-      let episode: number | null = null;
-      if (parsed.episode !== null) {
-        plan.parsedEpisodes.push(parsed.episode);
-        episode = this.episodeOffset.apply(parsed.episode, offset);
-      }
-      plan.entries.push({ source: file, episode });
-    }
-    return plan;
+    const plannedFiles = files.map((file) => this.planFile(file, anime, offset));
+    return { files: plannedFiles };
+  }
+
+  private planFile(file: string, anime: Anime, offset: number): PlannedFile {
+    const parsed = this.filenameParser.parse(file);
+    const matchesSeries = this.seriesMatcher.matches(file, parsed, anime);
+    // `Anime` only has regular episodes, so another type's number would match the wrong one.
+    const parsedEpisode = parsed.episodeType === "regular" ? parsed.episode : null;
+    const episode = parsedEpisode === null ? null : this.episodeOffset.apply(parsedEpisode, offset);
+    return { source: file, parsedEpisode, episode, matchesSeries };
   }
 }

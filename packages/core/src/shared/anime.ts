@@ -27,13 +27,18 @@ export interface EpisodeRange {
   end: number;
 }
 
+/** One of a folder's files, matched against an anime. */
+export interface PlannedFile extends PlanEntry {
+  /** The number in the filename, before any offset. */
+  parsedEpisode: number | null;
+  /** False when the filename looks like it's from another series. */
+  matchesSeries: boolean;
+}
+
 /** Result of matching a folder's files against an anime. */
 export interface FolderPlan {
-  entries: PlanEntry[];
-  /** Files left out because they didn't look like this series. */
-  skipped: string[];
-  /** Raw episode numbers parsed from filenames, before any offset (for the offset hint). */
-  parsedEpisodes: number[];
+  /** Every file given, in the same order. */
+  files: PlannedFile[];
 }
 
 export interface SearchResult {

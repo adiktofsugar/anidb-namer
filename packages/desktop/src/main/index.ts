@@ -10,6 +10,8 @@ function createWindow(): void {
   const window = new BrowserWindow({
     width: 1000,
     height: 750,
+    minWidth: 560,
+    minHeight: 480,
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.cjs"),
       contextIsolation: true,

@@ -39,14 +39,15 @@ describe("LocalNamerApi", () => {
     ]);
 
     const plan = await api.planFolder(files, frieren, 0);
-    expect(plan.entries.map((e) => e.episode)).toEqual([1, 2]);
-    expect(plan.skipped.map((f) => path.basename(f))).toEqual(["Other Show - 01.mkv"]);
+    expect(plan.files.map((f) => f.matchesSeries)).toEqual([false, true, true]);
+    const seriesFiles = plan.files.filter((f) => f.matchesSeries);
+    expect(seriesFiles.map((f) => f.episode)).toEqual([1, 2]);
 
     const firstSource = files[1] ?? "";
     expect(await api.existingPaths([firstSource, path.join(folder, "missing.mkv")])).toEqual([firstSource]);
 
     const progress: number[] = [];
-    const result = await api.applyRenames(plan.entries, frieren, (done) => progress.push(done));
+    const result = await api.applyRenames(seriesFiles, frieren, (done) => progress.push(done));
     expect(result.renamed).toHaveLength(2);
     expect(progress).toEqual([1, 2]);
     const after = (await fs.readdir(folder)).sort();

@@ -44,6 +44,13 @@ changes, the folder has to be matched again before anything is renamed. `RenameS
 enforces this with `isPlanCurrent`. Episodes the user gave directly (`--ep`, `--eps`) aren't tied to
 an anime.
 
+Whether a file is selected is separate from whether it has an episode. A selected file without one is
+unfinished, and the desktop app won't rename anything until it's fixed or deselected. The CLI has no
+checkboxes, so it selects every file from the series and skips those without an episode.
+
+If no file's episode is in the anime, `loadFolder` selects nothing. The numbers probably count from an
+earlier season, and only the user knows how they line up.
+
 ## Writing stores
 
 - `NamerApi` arguments and results are plain JSON, because the desktop app sends them over IPC.

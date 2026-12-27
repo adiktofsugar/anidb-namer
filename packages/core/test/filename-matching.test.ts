@@ -17,7 +17,18 @@ describe("FilenameParser", () => {
     ["/some/dir/Sousou no Frieren - 12.ass", 12],
     ["jobless reincarnation season 2 - 15.mkv", 15],
   ])("%s is episode %i", (file, episode) => {
-    expect(filenameParser.parse(file).episode).toBe(episode);
+    expect(filenameParser.parse(file)).toMatchObject({ episode, episodeType: "regular" });
+  });
+
+  it.each([
+    ["[Group] Sousou no Frieren - NCOP1.mkv", "credit", 1],
+    ["[Group] Sousou no Frieren - nced.mkv", "credit", null],
+    ["[Group] Sousou no Frieren - 10 - PV.mkv", "regular", 10],
+    ["[Group] The Ending - 01.mkv", "regular", 1],
+    ["[Group] Sousou no Frieren - 28 - The Ending.mkv", "regular", 28],
+    ["[Group] Sousou no Frieren OVA - 01.mkv", "regular", 1],
+  ])("%s has AniDB type %s", (file, episodeType, episode) => {
+    expect(filenameParser.parse(file)).toMatchObject({ episode, episodeType });
   });
 });
 

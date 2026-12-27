@@ -92,14 +92,15 @@ async function readFolder(): Promise<Record<string, string>> {
 }
 
 async function lookUp(aid: number, title: string): Promise<void> {
-  await page.getByLabel("Anime").fill(String(aid));
+  await page.getByRole("textbox", { name: "Anime" }).fill(String(aid));
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
 async function openFolder(): Promise<void> {
-  await lookUp(AID, "Test Show");
   await page.getByRole("button", { name: "Choose folder" }).click();
+  await expect(page.getByText(folder)).toBeVisible();
+  await lookUp(AID, "Test Show");
 }
 
 test("renames files on disk when every episode matches", async () => {
@@ -130,12 +131,52 @@ test("won't rename anything when an episode is unknown", async () => {
 test("matches the folder again when the anime changes", async () => {
   await writeEpisodes(["[Group] Test Show - 01.mkv"]);
   await openFolder();
-  await expect(page.getByRole("button", { name: "Rename 1 files" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Rename 1 file" })).toBeEnabled();
 
   await lookUp(OTHER_AID, "Unrelated Series");
   await expect(page.getByText("No files here match this anime.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Rename 0 files" })).toBeDisabled();
 
   await lookUp(AID, "Test Show");
-  await expect(page.getByRole("button", { name: "Rename 1 files" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Rename 1 file" })).toBeEnabled();
+});
+
+test("lists the folder before an anime is chosen", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv"]);
+  await page.getByRole("button", { name: "Choose folder" }).click();
+  await expect(page.getByText("[Group] Test Show - 01.mkv")).toBeVisible();
+});
+
+test("leaves deselected files and other series alone", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv", "[Group] Test Show - NCOP1.mkv", "Something Else - 02.mkv"]);
+  await openFolder();
+  await expect(page.getByRole("checkbox", { name: "Rename Something Else - 02.mkv" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Rename 2 files" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Deselect files without a match" }).click();
+  await page.getByRole("button", { name: "Rename 1 file" }).click();
+  await expect(page.getByText("Renamed 1 file")).toBeVisible();
+
+  expect(await readFolder()).toEqual({
+    "Test Show - 01 - The Start.mkv": "[Group] Test Show - 01.mkv",
+    "[Group] Test Show - NCOP1.mkv": "[Group] Test Show - NCOP1.mkv",
+    "Something Else - 02.mkv": "Something Else - 02.mkv",
+  });
+});
+
+test("renumbers files from the first one down", async () => {
+  await writeEpisodes(["[Group] Test Show - 13.mkv", "[Group] Test Show - 14.mkv", "[Group] Test Show - 15.mkv"]);
+  await openFolder();
+  await expect(page.getByRole("button", { name: "Rename 0 files" })).toBeDisabled();
+
+  await page.getByLabel("Episode for [Group] Test Show - 13.mkv").fill("1");
+  await page.getByRole("button", { name: "Shift the files below by -12" }).click();
+  await page.getByRole("button", { name: "Rename 3 files" }).click();
+  await expect(page.getByText("Renamed 3 files")).toBeVisible();
+
+  expect(await readFolder()).toEqual({
+    "Test Show - 01 - The Start.mkv": "[Group] Test Show - 13.mkv",
+    "Test Show - 02 - The Middle.mkv": "[Group] Test Show - 14.mkv",
+    "Test Show - 03 - The End.mkv": "[Group] Test Show - 15.mkv",
+  });
 });

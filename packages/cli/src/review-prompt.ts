@@ -44,7 +44,10 @@ export class ReviewPrompt {
 
   private async choose(cursor: number): Promise<ReviewChoice> {
     const { entries, problems } = this.session;
-    const entryChoices = entries.map((entry, index) => {
+    const entryChoices = entries.flatMap((entry, index) => {
+      if (!entry.isSelected) {
+        return [];
+      }
       const original = path.basename(entry.source);
       const target = this.session.targetFor(index);
       const entryProblems = problems.get(entry.source) ?? [];
@@ -52,11 +55,12 @@ export class ReviewPrompt {
       const missingText = entry.episode === null ? "(no episode)" : `(no episode ${entry.episode})`;
       const targetText = target?.name ?? styleText("dim", missingText);
       const value: ReviewChoice = { action: "edit", index };
-      return {
+      const choice = {
         title: `${marker}${original} -> ${targetText}`,
         description: entryProblems.map((problem) => problem.message).join("; ") || undefined,
         value,
       };
+      return [choice];
     });
     const applyChoice: ReviewChoice = { action: "apply" };
     const cancelChoice: ReviewChoice = { action: "cancel" };

@@ -1,11 +1,10 @@
 import type { AniDbAnime, AniDbTitle } from "anidbjs";
 import { inject, injectable } from "tsyringe";
 import type { Anime, Episode } from "../shared/anime.ts";
+import { EPISODE_TYPE_CODES } from "../shared/episode-type.ts";
 import { Config } from "./config.ts";
 import { DiskCache } from "./disk-cache.ts";
 import { ANIDB_HTTP, type AniDbHttp } from "./tokens.ts";
-
-const REGULAR_EPISODE = 1;
 
 /** Fetches anime from AniDB's HTTP API, caching responses so we never re-request within a day. */
 @injectable()
@@ -68,7 +67,7 @@ function toAnime(raw: AniDbAnime): Anime {
   }
   const displayTitle = officialEnglish ?? main ?? raw.titles[0]?.title ?? "";
 
-  const regularEpisodes = raw.episodes.filter((e) => e.type === REGULAR_EPISODE);
+  const regularEpisodes = raw.episodes.filter((e) => e.type === EPISODE_TYPE_CODES.regular);
   const episodes: Episode[] = regularEpisodes.map((e) => ({
     number: Number(e.episodeNumber),
     title: pickEpisodeTitle(e.titles),

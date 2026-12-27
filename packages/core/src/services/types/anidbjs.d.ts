@@ -9,8 +9,7 @@ declare module "anidbjs" {
   export interface AniDbEpisode {
     id: number;
     episodeNumber: string;
-    /** 1 = regular, 2 = special, 3 = credit, 4 = trailer, 5 = parody, 6 = other */
-    type: number;
+    type: import("../../shared/episode-type.ts").EpisodeTypeCode;
     titles: AniDbTitle[];
   }
 

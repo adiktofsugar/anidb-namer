@@ -5,20 +5,26 @@ import { frieren, joblessS2, makePlanner } from "./fixtures.ts";
 describe("RenamePlanner.fromFolder", () => {
   const planner = makePlanner();
 
-  it("builds a folder plan, skipping other series", () => {
-    const files = ["/a/Sousou no Frieren - 01.mkv", "/a/Sousou no Frieren - 02.mkv", "/a/Some Other Show - 01.mkv"];
+  it("plans every file in order, marking other series", () => {
+    const files = ["/a/Some Other Show - 01.mkv", "/a/Sousou no Frieren - 01.mkv", "/a/Sousou no Frieren - 02.mkv"];
     const plan = planner.fromFolder(files, frieren, 0);
-    expect(plan.entries).toEqual([
-      { source: "/a/Sousou no Frieren - 01.mkv", episode: 1 },
-      { source: "/a/Sousou no Frieren - 02.mkv", episode: 2 },
+    expect(plan.files).toEqual([
+      { source: "/a/Some Other Show - 01.mkv", parsedEpisode: 1, episode: 1, matchesSeries: false },
+      { source: "/a/Sousou no Frieren - 01.mkv", parsedEpisode: 1, episode: 1, matchesSeries: true },
+      { source: "/a/Sousou no Frieren - 02.mkv", parsedEpisode: 2, episode: 2, matchesSeries: true },
     ]);
-    expect(plan.skipped).toEqual(["/a/Some Other Show - 01.mkv"]);
   });
 
   it("applies the episode offset", () => {
     const plan = planner.fromFolder(["/a/jobless reincarnation season 2 - 15.mkv"], joblessS2, 12);
-    expect(plan.entries[0]?.episode).toBe(3);
-    expect(plan.parsedEpisodes).toEqual([15]);
+    expect(plan.files[0]).toMatchObject({ parsedEpisode: 15, episode: 3 });
+  });
+
+  it("doesn't take a creditless opening or ending for an episode", () => {
+    const files = ["/a/Sousou no Frieren - NCOP1.mkv", "/a/Sousou no Frieren NCED 02 [1080p].mkv"];
+    const plan = planner.fromFolder(files, frieren, 0);
+    expect(plan.files.map((file) => file.episode)).toEqual([null, null]);
+    expect(plan.files.map((file) => file.matchesSeries)).toEqual([true, true]);
   });
 });
 
