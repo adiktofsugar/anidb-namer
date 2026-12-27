@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit && npm run typecheck -w @anidb-namer/desktop",
     "start": "npm start -w @anidb-namer/desktop",
     "build": "npm run build -w @anidb-namer/desktop",
+    "package": "npm run package -w @anidb-namer/desktop",
     "e2e-test": "npm run e2e-test -w @anidb-namer/desktop",
     "cli": "node packages/cli/bin/anidb-name.js"
   },
@@ -22,6 +23,7 @@
     "@types/progress": "^2.0.7",
     "@types/prompts": "^2.4.9",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",

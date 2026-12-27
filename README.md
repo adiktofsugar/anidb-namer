@@ -32,6 +32,7 @@ npm test            # vitest, all packages
 npm run typecheck   # tsc, all packages
 npm start           # desktop app, with hot reload
 npm run build       # build the desktop app (skipped if nothing changed)
+npm run package     # build the Windows installer (see docs/electron.md)
 npm run e2e-test    # build if needed, then drive the real app with Playwright (Linux)
 npm run cli -- <args> # run the CLI without linking
 ```
@@ -39,37 +40,21 @@ npm run cli -- <args> # run the CLI without linking
 npm workspaces:
 
 - `packages/core`: everything that isn't UI.
-  - `src/services/`: Node-side code (AniDB, title search, file listing and matching,
-    renaming).
-  - `src/api/`: `NamerApi`, the JSON-only interface the stores use for the outside
-    world. `LocalNamerApi` implements it with the services.
-  - `src/stores/`: MobX stores (`AnimeStore`, `RenameSessionStore`) that hold all UI
-    state.
-  - `src/shared/`: pure helpers and types.
-  - Stores and shared code import nothing from Node, so a browser renderer can use them
-    via `@anidb-namer/core/stores` and `@anidb-namer/core/shared`.
-- `packages/cli`: the `anidb-name` terminal UI, rendering the stores with prompts.
-- `packages/desktop`: the Electron app. The stores run in the Svelte renderer; the services
-  run in the main process, reached over IPC.
+- `packages/cli`: the `anidb-name` terminal UI.
+- `packages/desktop`: the Electron app.
 
-Classes are wired with tsyringe. tsx and vitest compile with esbuild/oxc, which can't emit
-decorator metadata, so every constructor parameter needs an explicit `@inject(Token)`.
-Outside dependencies (fs, fetch, anidbjs, anitomy) are injected via tokens in
-`packages/core/src/services/tokens.ts` and registered in
-`packages/core/src/services/container.ts`.
+More detail:
 
-Stores use `makeAutoObservable` (MobX 7 only supports standard decorators, which can't be
-mixed with tsyringe's legacy ones). They are container-scoped, so each app context gets
-its own. Async actions are generator `flow`s; `yield* flowAwait(promise)` gives a typed
-result.
+- [docs/architecture.md](docs/architecture.md): what belongs in each package and in a store.
+- [docs/electron.md](docs/electron.md): the desktop app, and building the Windows installer.
 
 ## AniDB client registration
 
 The AniDB client names in `packages/core/src/services/config.ts` belong to this project. If you fork it or reuse
 the code, please register your own client on AniDB (create a project under your account,
 then add an HTTP client to it) and put its name there instead. AniDB registers HTTP and UDP
-clients separately, and a client only works with the API it was registered for. This
-project uses the HTTP API.
+clients separately, and a client only works with the API it was registered for: a UDP client
+gets error 302 from the HTTP API. This project uses the HTTP API.
 
 ## AniDB etiquette
 

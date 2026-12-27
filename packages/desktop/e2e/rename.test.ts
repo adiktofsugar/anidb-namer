@@ -4,6 +4,9 @@ import path from "node:path";
 import { _electron, type ElectronApplication, expect, type Page, test } from "@playwright/test";
 
 const packageDir = path.resolve(import.meta.dirname, "..");
+/** Tests an installed copy of the app instead of the local build. */
+const installedExe = process.env.ANIDB_NAMER_EXE;
+const isWindows = process.platform === "win32";
 const AID = 1;
 const OTHER_AID = 2;
 
@@ -13,18 +16,23 @@ let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  test.skip(process.platform !== "linux", "XDG_CACHE_HOME only moves the cache on Linux");
+  test.skip(process.platform === "darwin", "macOS has no environment variable that moves the cache");
 
   tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "anidb-namer-e2e-"));
   folder = path.join(tempDir, "shows");
   await fs.mkdir(folder);
   const cacheHome = path.join(tempDir, "cache");
-  await seedAnimeCache(cacheHome, AID, "Test Show");
-  await seedAnimeCache(cacheHome, OTHER_AID, "Unrelated Series");
+  const appCacheDir = isWindows
+    ? path.join(cacheHome, "anidb-namer", "Cache")
+    : path.join(cacheHome, "anidb-namer");
+  await seedAnimeCache(appCacheDir, AID, "Test Show");
+  await seedAnimeCache(appCacheDir, OTHER_AID, "Unrelated Series");
+  const cacheVariable = isWindows ? "LOCALAPPDATA" : "XDG_CACHE_HOME";
+  const appToLaunch = installedExe ? { executablePath: installedExe } : { args: [packageDir] };
 
   app = await _electron.launch({
-    args: [packageDir],
-    env: { ...definedEnv(), XDG_CACHE_HOME: cacheHome },
+    ...appToLaunch,
+    env: { ...definedEnv(), [cacheVariable]: cacheHome },
   });
   await app.evaluate(({ dialog }, picked) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
@@ -50,7 +58,7 @@ function definedEnv(): Record<string, string> {
 }
 
 /** A fresh cached response, in AniDB's shape, so the app never contacts AniDB. */
-async function seedAnimeCache(cacheHome: string, aid: number, title: string): Promise<void> {
+async function seedAnimeCache(appCacheDir: string, aid: number, title: string): Promise<void> {
   const episodeTitles = ["The Start", "The Middle", "The End"];
   const anime = {
     id: aid,
@@ -63,7 +71,7 @@ async function seedAnimeCache(cacheHome: string, aid: number, title: string): Pr
       titles: [{ title: episodeTitle, language: "en" }],
     })),
   };
-  const animeDir = path.join(cacheHome, "anidb-namer", "anime");
+  const animeDir = path.join(appCacheDir, "anime");
   await fs.mkdir(animeDir, { recursive: true });
   await fs.writeFile(path.join(animeDir, `${aid}.json`), JSON.stringify({ savedAt: Date.now(), value: anime }));
 }

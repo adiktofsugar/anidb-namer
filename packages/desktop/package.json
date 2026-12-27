@@ -8,6 +8,7 @@
   "scripts": {
     "start": "install-electron && electron-vite dev",
     "build": "wireit",
+    "package": "wireit",
     "e2e-test": "wireit",
     "typecheck": "tsc --noEmit && svelte-check --tsconfig src/renderer/tsconfig.json"
   },
@@ -25,6 +26,19 @@
       ],
       "output": [
         "out/**"
+      ]
+    },
+    "package": {
+      "command": "electron-builder --win --config electron-builder.config.ts",
+      "dependencies": [
+        "build"
+      ],
+      "files": [
+        "electron-builder.config.ts",
+        "package.json"
+      ],
+      "output": [
+        "dist/**"
       ]
     },
     "e2e-test": {
