@@ -22,25 +22,45 @@ renamed you get a list of `original -> new`; pick a row to change its episode, t
 ```sh
 fnm use --install-if-missing   # Node 24, from .node-version
 npm install
-npm link                       # puts `anidb-name` on PATH
+(cd packages/cli && npm link) # puts `anidb-name` on PATH
 ```
 
 ## Development
 
 ```sh
-npm test            # vitest
-npm run typecheck   # tsc
-npm start -- <args> # run without linking
+npm test            # vitest, all packages
+npm run typecheck   # tsc, all packages
+npm start -- <args> # run the CLI without linking
 ```
+
+npm workspaces:
+
+- `packages/core`: everything that isn't UI.
+  - `src/services/`: Node-side code (AniDB, title search, file listing and matching,
+    renaming).
+  - `src/api/`: `NamerApi`, the JSON-only interface the stores use for the outside
+    world. `LocalNamerApi` implements it with the services.
+  - `src/stores/`: MobX stores (`AnimeStore`, `RenameSessionStore`) that hold all UI
+    state.
+  - `src/shared/`: pure helpers and types.
+  - Stores and shared code import nothing from Node, so a browser renderer can use them
+    via `@anidb-namer/core/stores` and `@anidb-namer/core/shared`.
+- `packages/cli`: the `anidb-name` terminal UI, rendering the stores with prompts.
 
 Classes are wired with tsyringe. tsx and vitest compile with esbuild/oxc, which can't emit
 decorator metadata, so every constructor parameter needs an explicit `@inject(Token)`.
 Outside dependencies (fs, fetch, anidbjs, anitomy) are injected via tokens in
-`src/tokens.ts` and registered in `src/container.ts`.
+`packages/core/src/services/tokens.ts` and registered in
+`packages/core/src/services/container.ts`.
+
+Stores use `makeAutoObservable` (MobX 7 only supports standard decorators, which can't be
+mixed with tsyringe's legacy ones). They are container-scoped, so each app context gets
+its own. Async actions are generator `flow`s; `yield* flowAwait(promise)` gives a typed
+result.
 
 ## AniDB client registration
 
-The AniDB client names in `src/config.ts` belong to this project. If you fork it or reuse
+The AniDB client names in `packages/core/src/services/config.ts` belong to this project. If you fork it or reuse
 the code, please register your own client on AniDB (create a project under your account,
 then add an HTTP client to it) and put its name there instead. AniDB registers HTTP and UDP
 clients separately, and a client only works with the API it was registered for. This

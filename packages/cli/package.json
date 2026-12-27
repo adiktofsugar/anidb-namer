@@ -1,0 +1,20 @@
+{
+  "name": "@anidb-namer/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactively rename anime files using AniDB data",
+  "bin": {
+    "anidb-name": "bin/anidb-name.js"
+  },
+  "dependencies": {
+    "@anidb-namer/core": "*",
+    "minimist": "^1.2.8",
+    "mobx": "^7.1.8",
+    "progress": "^2.0.3",
+    "prompts": "^2.4.2",
+    "reflect-metadata": "^0.2.2",
+    "tsx": "^4.23.16",
+    "tsyringe": "^4.10.0"
+  }
+}

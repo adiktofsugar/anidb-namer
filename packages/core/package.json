@@ -1,0 +1,24 @@
+{
+  "name": "@anidb-namer/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AniDB lookup, filename matching, rename planning, and MobX stores",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shared": "./src/shared/index.ts",
+    "./stores": "./src/stores/index.ts"
+  },
+  "dependencies": {
+    "anidbjs": "^2.4.4",
+    "anitomy": "^0.0.35",
+    "env-paths": "^4.0.0",
+    "fuse.js": "^7.5.0",
+    "mobx": "^7.1.8",
+    "pathe": "^2.0.3",
+    "reflect-metadata": "^0.2.2",
+    "sanitize-filename": "^1.6.5",
+    "saxes": "^6.0.0",
+    "tsyringe": "^4.10.0"
+  }
+}
