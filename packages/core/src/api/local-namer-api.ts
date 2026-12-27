@@ -1,6 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import type {
   Anime,
+  AnimeGuess,
   DownloadProgress,
   FolderPlan,
   PlanEntry,
@@ -9,6 +10,7 @@ import type {
   SearchResult,
 } from "../shared/anime.ts";
 import { AniDbClient } from "../services/anidb-client.ts";
+import { AnimeGuesser } from "../services/anime-guesser.ts";
 import { CandidateFileLister } from "../services/candidate-file-lister.ts";
 import { FileExistence } from "../services/file-existence.ts";
 import { RenameExecutor } from "../services/rename-executor.ts";
@@ -22,6 +24,7 @@ export class LocalNamerApi implements NamerApi {
   constructor(
     @inject(AniDbClient) private aniDbClient: AniDbClient,
     @inject(TitleSearch) private titleSearch: TitleSearch,
+    @inject(AnimeGuesser) private animeGuesser: AnimeGuesser,
     @inject(CandidateFileLister) private fileLister: CandidateFileLister,
     @inject(RenamePlanner) private planner: RenamePlanner,
     @inject(FileExistence) private fileExistence: FileExistence,
@@ -35,6 +38,10 @@ export class LocalNamerApi implements NamerApi {
   async searchTitles(query: string, onProgress?: DownloadProgress): Promise<SearchResult[]> {
     await this.titleSearch.prepare(onProgress);
     return this.titleSearch.search(query);
+  }
+
+  guessAnime(folder: string, files: string[], onProgress?: DownloadProgress): Promise<AnimeGuess> {
+    return this.animeGuesser.guess(folder, files, onProgress);
   }
 
   listFolder(folder: string): Promise<string[]> {

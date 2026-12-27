@@ -8,12 +8,27 @@
     error: string | null;
     anime: Anime | null;
     results: SearchResult[];
+    guessedFrom: string | null;
     download: DownloadState | null;
+    canChooseAgain: boolean;
     busy: boolean;
     onlookup: (query: string) => void;
     onpick: (aid: number) => void;
+    onchooseagain: () => void;
   }
-  const { status, error, anime, results, download, busy, onlookup, onpick }: Props = $props();
+  const {
+    status,
+    error,
+    anime,
+    results,
+    guessedFrom,
+    download,
+    canChooseAgain,
+    busy,
+    onlookup,
+    onpick,
+    onchooseagain,
+  }: Props = $props();
 
   let query = $state("");
   /** undefined (an indeterminate bar) when the server didn't say how big the download is. */
@@ -30,6 +45,9 @@
     <input aria-label="Anime" bind:value={query} placeholder="AniDB URL, ID, or name" disabled={busy} />
     <button class={{ primary: anime === null }} disabled={busy || query.trim() === ""}>Look up</button>
   </form>
+  {#if canChooseAgain}
+    <button class="link" disabled={busy} onclick={onchooseagain}>Back to the list of matches</button>
+  {/if}
 
   {#if status === "loading"}
     <p role="status">
@@ -39,6 +57,9 @@
       {/if}
     </p>
   {:else if status === "choosing"}
+    {#if guessedFrom !== null}
+      <p>Possible matches for "{guessedFrom}"</p>
+    {/if}
     <ul>
       {#each results as result (result.aid)}
         <li>
@@ -72,6 +93,20 @@
     flex: 1;
     min-width: 0;
     max-width: 32rem;
+  }
+
+  .link {
+    margin-top: var(--space-s);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .link:hover:enabled {
+    background: none;
+    text-decoration-thickness: 2px;
   }
 
   p {

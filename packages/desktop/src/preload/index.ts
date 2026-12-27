@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import {
   type DesktopBridge,
   NAMER_METHODS,
@@ -18,6 +18,7 @@ const bridge: DesktopBridge = {
     ipcRenderer.on(PROGRESS_CHANNEL, (_event, progress) => listener(progress));
   },
   pickFolder: () => ipcRenderer.invoke(PICK_FOLDER_CHANNEL),
+  pathForFile: (file) => webUtils.getPathForFile(file),
 };
 
 contextBridge.exposeInMainWorld("desktop", bridge);

@@ -5,6 +5,7 @@
   import AnimeStep from "./AnimeStep.svelte";
   import FileList from "./FileList.svelte";
   import { fileRows } from "./file-row.ts";
+  import FolderDrop from "./FolderDrop.svelte";
   import FolderStep from "./FolderStep.svelte";
   import { fromMobx } from "./from-mobx.ts";
   import RenameBar from "./RenameBar.svelte";
@@ -13,8 +14,9 @@
     animeStore: AnimeStore;
     session: RenameSessionStore;
     pickFolder: () => Promise<string | null>;
+    pathForFile: (file: File) => string;
   }
-  const { animeStore, session, pickFolder }: Props = $props();
+  const { animeStore, session, pickFolder, pathForFile }: Props = $props();
 
   let busy = $state(false);
   let actionError = $state<string | null>(null);
@@ -26,7 +28,9 @@
     error: animeStore.error,
     anime: animeStore.anime,
     results: animeStore.searchResults.map((result) => ({ ...result })),
+    guessedFrom: animeStore.guessedFrom,
     download: animeStore.download,
+    canChooseAgain: animeStore.canChooseAgain,
   }));
 
   const folder = fromMobx(() => ({
@@ -97,6 +101,19 @@
     }
   }
 
+  async function openFolder(opened: string) {
+    const previousFolder = session.folder;
+    await flowResult(session.openFolder(opened));
+    // Another folder can be another season, whose files would pass for this anime's.
+    const isAnotherFolder = previousFolder !== null && previousFolder !== opened;
+    if (isAnotherFolder || !animeStore.anime) {
+      editedIndex = null;
+      await flowResult(animeStore.guess(opened, session.folderFiles));
+    } else {
+      await planFolder();
+    }
+  }
+
   function lookUp(query: string) {
     return run(async () => {
       await flowResult(animeStore.resolve(query));
@@ -111,14 +128,23 @@
     });
   }
 
+  function chooseAnimeAgain() {
+    editedIndex = null;
+    actionError = null;
+    animeStore.chooseAgain();
+  }
+
   function chooseFolder() {
     return run(async () => {
       const picked = await pickFolder();
       if (picked !== null) {
-        await flowResult(session.openFolder(picked));
-        await planFolder();
+        await openFolder(picked);
       }
     });
+  }
+
+  function dropFolder(dropped: string) {
+    return run(() => openFolder(dropped));
   }
 
   function setEpisode(index: number, episode: number | null) {
@@ -139,6 +165,8 @@
   }
 </script>
 
+<FolderDrop {busy} {pathForFile} ondropfolder={dropFolder} onerror={(message) => (actionError = message)} />
+
 <main>
   <header>
     <FolderStep
@@ -147,7 +175,13 @@
       {busy}
       onchoose={chooseFolder}
     />
-    <AnimeStep {...lookup.current} {busy} onlookup={lookUp} onpick={pickAnime} />
+    <AnimeStep
+      {...lookup.current}
+      {busy}
+      onlookup={lookUp}
+      onpick={pickAnime}
+      onchooseagain={chooseAnimeAgain}
+    />
     {#if actionError}
       <p class="error" role="alert">{actionError}</p>
     {/if}

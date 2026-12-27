@@ -48,6 +48,12 @@ sudo dnf install wine-core.x86_64 wine-core.i686
 - **Don't use `toolsets.wine: "1.0.1"`**, electron-builder's own Wine download. The Linux archive
   contains no Windows DLLs, so it can't start (seen with electron-builder 26.18.0).
 
+## Icon
+
+`packages/desktop/build/icon.png` is cropped from `icon-source.png`. electron-builder finds it by its
+name and makes the `.ico` from it, so it isn't in the config. It has to be at least 256x256. The main
+process also uses it as the window icon, which is the only one Linux shows.
+
 ## App ID
 
 `rocks.sackof.anidb-namer`, set in `packages/desktop/electron-builder.config.ts`. Windows treats

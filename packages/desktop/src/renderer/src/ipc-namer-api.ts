@@ -1,5 +1,6 @@
 import type {
   Anime,
+  AnimeGuess,
   DownloadProgress,
   FolderPlan,
   NamerApi,
@@ -29,6 +30,10 @@ export class IpcNamerApi implements NamerApi {
 
   searchTitles(query: string, onProgress?: DownloadProgress): Promise<SearchResult[]> {
     return this.call("searchTitles", [query], onProgress);
+  }
+
+  guessAnime(folder: string, files: string[], onProgress?: DownloadProgress): Promise<AnimeGuess> {
+    return this.call("guessAnime", [folder, files], onProgress);
   }
 
   listFolder(folder: string): Promise<string[]> {

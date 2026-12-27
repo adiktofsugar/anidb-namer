@@ -4,6 +4,7 @@ export * from "./shared/index.ts";
 export * from "./stores/index.ts";
 export * from "./api/local-namer-api.ts";
 export * from "./services/anidb-client.ts";
+export * from "./services/anime-guesser.ts";
 export * from "./services/candidate-file-lister.ts";
 export * from "./services/config.ts";
 export * from "./services/container.ts";

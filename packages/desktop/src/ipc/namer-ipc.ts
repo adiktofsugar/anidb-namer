@@ -5,6 +5,7 @@ import type { NamerApi } from "@anidb-namer/core/shared";
 export const NAMER_METHODS = [
   "getAnime",
   "searchTitles",
+  "guessAnime",
   "listFolder",
   "planFolder",
   "existingPaths",
@@ -45,4 +46,6 @@ export interface DesktopBridge {
   onProgress(listener: (event: ProgressEvent) => void): void;
   /** null when the user cancels. */
   pickFolder(): Promise<string | null>;
+  /** Full path of a dropped file or folder, which the page can't see for itself. */
+  pathForFile(file: File): string;
 }

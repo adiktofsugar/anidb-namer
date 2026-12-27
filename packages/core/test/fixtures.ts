@@ -3,7 +3,7 @@ import type { NamerApi } from "../src/api/namer-api.ts";
 import { FilenameParser } from "../src/services/filename-parser.ts";
 import { RenamePlanner } from "../src/services/rename-planner.ts";
 import { SeriesMatcher } from "../src/services/series-matcher.ts";
-import type { Anime, FolderPlan, PlanEntry, RenameResult, SearchResult } from "../src/shared/anime.ts";
+import type { Anime, AnimeGuess, FolderPlan, PlanEntry, RenameResult, SearchResult } from "../src/shared/anime.ts";
 import { EpisodeOffset } from "../src/shared/episode-offset.ts";
 import { TargetNamer } from "../src/shared/target-namer.ts";
 
@@ -35,6 +35,7 @@ export class FakeNamerApi implements NamerApi {
     [joblessS2.aid, joblessS2],
   ]);
   searchResults: SearchResult[] = [];
+  animeGuess: AnimeGuess = { query: null, results: [] };
   files = new Map<string, string[]>();
   existing = new Set<string>();
   renameCalls: PlanEntry[][] = [];
@@ -53,6 +54,10 @@ export class FakeNamerApi implements NamerApi {
     onProgress?.(50, 100);
     onProgress?.(100, 100);
     return this.searchResults;
+  }
+
+  async guessAnime(): Promise<AnimeGuess> {
+    return this.animeGuess;
   }
 
   async listFolder(folder: string): Promise<string[]> {

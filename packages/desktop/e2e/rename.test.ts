@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { _electron, type ElectronApplication, expect, type Page, test } from "@playwright/test";
 
 const packageDir = path.resolve(import.meta.dirname, "..");
@@ -27,6 +28,7 @@ test.beforeEach(async () => {
     : path.join(cacheHome, "anidb-namer");
   await seedAnimeCache(appCacheDir, AID, "Test Show");
   await seedAnimeCache(appCacheDir, OTHER_AID, "Unrelated Series");
+  await seedTitleDump(appCacheDir);
   const cacheVariable = isWindows ? "LOCALAPPDATA" : "XDG_CACHE_HOME";
   const appToLaunch = installedExe ? { executablePath: installedExe } : { args: [packageDir] };
 
@@ -34,10 +36,10 @@ test.beforeEach(async () => {
     ...appToLaunch,
     env: { ...definedEnv(), [cacheVariable]: cacheHome },
   });
-  await app.evaluate(({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
-  }, folder);
+  await answerFolderDialog(folder);
   page = await app.firstWindow();
+  // Drag events are lost, not queued, if the app hasn't mounted yet.
+  await expect(page.getByRole("button", { name: "Choose folder" })).toBeVisible();
 });
 
 test.afterEach(async () => {
@@ -74,6 +76,43 @@ async function seedAnimeCache(appCacheDir: string, aid: number, title: string): 
   const animeDir = path.join(appCacheDir, "anime");
   await fs.mkdir(animeDir, { recursive: true });
   await fs.writeFile(path.join(animeDir, `${aid}.json`), JSON.stringify({ savedAt: Date.now(), value: anime }));
+}
+
+/** Without a fresh title dump, opening a folder would download AniDB's. */
+async function seedTitleDump(appCacheDir: string): Promise<void> {
+  const titles = `<animetitles>
+    <anime aid="${AID}"><title type="main" xml:lang="en">Test Show</title></anime>
+    <anime aid="${OTHER_AID}"><title type="main" xml:lang="en">Unrelated Series</title></anime>
+  </animetitles>`;
+  await fs.writeFile(path.join(appCacheDir, "anime-titles.xml.gz"), zlib.gzipSync(titles));
+}
+
+async function answerFolderDialog(picked: string): Promise<void> {
+  await app.evaluate(({ dialog }, folderPath) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folderPath] });
+  }, picked);
+}
+
+/** Goes through the browser's own drag handling, because a scripted `File` has no path. */
+async function drag(type: "dragEnter" | "dragOver" | "dragCancel" | "drop", paths: string[]): Promise<void> {
+  const devtools = await page.context().newCDPSession(page);
+  const data = { items: [], files: paths, dragOperationsMask: 7 };
+  await devtools.send("Input.dispatchDragEvent", { type, x: 200, y: 200, data });
+}
+
+/** Repeats dragOver, as a real drag does, because a single one can get lost just after launch. */
+async function dragOverWindow(paths: string[]): Promise<void> {
+  await drag("dragEnter", paths);
+  await expect(async () => {
+    await drag("dragOver", paths);
+    await expect(page.getByText("Drop a folder to open it")).toBeVisible({ timeout: 200 });
+  }).toPass({ timeout: 5000 });
+}
+
+async function dropPaths(paths: string[]): Promise<void> {
+  await dragOverWindow(paths);
+  await drag("drop", paths);
+  await expect(page.getByText("Drop a folder to open it")).toBeHidden();
 }
 
 /** Each file's content is its original name, so a mixed-up rename is visible. */
@@ -179,4 +218,71 @@ test("renumbers files from the first one down", async () => {
     "Test Show - 02 - The Middle.mkv": "[Group] Test Show - 14.mkv",
     "Test Show - 03 - The End.mkv": "[Group] Test Show - 15.mkv",
   });
+});
+
+test("suggests the anime from the filenames", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv", "[Group] Test Show - 02.mkv"]);
+  await page.getByRole("button", { name: "Choose folder" }).click();
+  await expect(page.getByText('Possible matches for "Test Show"')).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Rename/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Test Show" }).click();
+  await page.getByRole("button", { name: "Rename 2 files" }).click();
+  await expect(page.getByText("Renamed 2 files")).toBeVisible();
+});
+
+test("asks for the anime again when the folder changes", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv"]);
+  await openFolder();
+  const otherFolder = path.join(tempDir, "other");
+  await fs.mkdir(otherFolder);
+  await fs.writeFile(path.join(otherFolder, "Unrelated Series - 01.mkv"), "");
+
+  await answerFolderDialog(otherFolder);
+  await page.getByRole("button", { name: "Change folder" }).click();
+  await expect(page.getByText('Possible matches for "Unrelated Series"')).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test Show" })).toHaveCount(0);
+});
+
+test("keeps an anime that was looked up before the folder was opened", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv"]);
+  await lookUp(AID, "Test Show");
+  await page.getByRole("button", { name: "Choose folder" }).click();
+  await expect(page.getByRole("button", { name: "Rename 1 file" })).toBeEnabled();
+});
+
+test("opens a dropped folder, but not a file", async () => {
+  await writeEpisodes(["[Group] Test Show - 01.mkv"]);
+  await dropPaths([path.join(folder, "[Group] Test Show - 01.mkv")]);
+  await expect(page.getByRole("alert")).toHaveText("Drop a single folder.");
+
+  await dropPaths([folder]);
+  await expect(page.getByText(folder)).toBeVisible();
+  await expect(page.getByText('Possible matches for "Test Show"')).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("hides the drop hint when a drag is abandoned", async () => {
+  const hint = page.getByText("Drop a folder to open it");
+  await dragOverWindow([folder]);
+  await drag("dragCancel", [folder]);
+  await page.mouse.move(300, 300);
+  await expect(hint).toBeHidden();
+});
+
+test("goes back to the matches after picking the wrong one", async () => {
+  await writeEpisodes(["Test Show - 01.mkv", "Test Show - 02.mkv"]);
+  const wrongFolder = path.join(tempDir, "Unrelated Series");
+  await fs.rename(folder, wrongFolder);
+  await answerFolderDialog(wrongFolder);
+  await page.getByRole("button", { name: "Choose folder" }).click();
+  await page.getByRole("button", { name: "Unrelated Series" }).click();
+  await expect(page.getByRole("heading", { name: "Unrelated Series" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to the list of matches" }).click();
+  await expect(page.getByText('Possible matches for "Test Show"')).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Rename/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Test Show" }).click();
+  await expect(page.getByRole("button", { name: "Rename 2 files" })).toBeEnabled();
 });

@@ -3,6 +3,7 @@ import path from "node:path";
 import { LocalNamerApi, registerDependencies } from "@anidb-namer/core";
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { container } from "tsyringe";
+import icon from "../../build/icon.png?asset";
 import { PICK_FOLDER_CHANNEL } from "../ipc/namer-ipc.ts";
 import { registerNamerIpc } from "./namer-ipc-handlers.ts";
 
@@ -12,6 +13,8 @@ function createWindow(): void {
     height: 750,
     minWidth: 560,
     minHeight: 480,
+    // Windows and macOS use the packaged app's own icon; Linux only has this one.
+    icon,
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.cjs"),
       contextIsolation: true,

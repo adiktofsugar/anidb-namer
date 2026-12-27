@@ -8,6 +8,8 @@ export interface ParsedFilename {
   /** Counted within `episodeType`: NCOP1 is credit 1, not regular episode 1. */
   episode: number | null;
   episodeType: EpisodeType;
+  season: number | null;
+  year: number | null;
 }
 
 /**
@@ -35,11 +37,14 @@ export class FilenameParser {
     const result = this.parseFn(filename);
     const episode = result?.episode.number;
     const isWholeEpisode = episode !== undefined && Number.isInteger(episode);
+    const season = Number(result?.season);
     return {
       animeTitle: result?.title ?? null,
       // AniDB numbers episodes in whole numbers, so 12.5-style recaps don't count.
       episode: isWholeEpisode ? episode : null,
       episodeType: toEpisodeType(result?.type),
+      season: Number.isInteger(season) ? season : null,
+      year: result?.year ?? null,
     };
   }
 }

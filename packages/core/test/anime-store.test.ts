@@ -51,4 +51,59 @@ describe("AnimeStore", () => {
     await flowResult(store.resolve("   "));
     expect(store.status).toBe("error");
   });
+
+  it("offers guesses without picking one", async () => {
+    const result = { aid: frieren.aid, mainTitle: "Sousou no Frieren", matchedTitle: "Frieren" };
+    api.animeGuess = { query: "Frieren", results: [result] };
+    await flowResult(store.guess("/shows", ["/shows/Frieren - 01.mkv"]));
+    expect(store.status).toBe("choosing");
+    expect(store.guessedFrom).toBe("Frieren");
+    expect(store.searchResults).toEqual([result]);
+    expect(store.anime).toBeNull();
+
+    await flowResult(store.resolve(String(frieren.aid)));
+    expect(store.guessedFrom).toBeNull();
+  });
+
+  it("drops the old anime when a guess finds nothing", async () => {
+    await flowResult(store.resolve(String(frieren.aid)));
+    await flowResult(store.guess("/shows", ["/shows/01.mkv"]));
+    expect(store.status).toBe("idle");
+    expect(store.anime).toBeNull();
+    expect(store.error).toBeNull();
+  });
+
+  it("reports a failed guess", async () => {
+    api.guessAnime = async () => {
+      throw new Error("Couldn't download AniDB title dump: HTTP 503");
+    };
+    await flowResult(store.guess("/shows", ["/shows/01.mkv"]));
+    expect(store.status).toBe("error");
+    expect(store.error).toMatch(/HTTP 503/);
+  });
+
+  it.each([
+    ["the wrong one was picked", frieren.aid, "ready"],
+    ["the pick failed to load", 999999, "error"],
+  ])("goes back to the list when %s", async (_case, aid, statusAfterPick) => {
+    const result = { aid, mainTitle: "Sousou no Frieren", matchedTitle: "Frieren" };
+    api.animeGuess = { query: "Frieren", results: [result] };
+    await flowResult(store.guess("/shows", ["/shows/Frieren - 01.mkv"]));
+    expect(store.canChooseAgain).toBe(false);
+    await flowResult(store.choose(aid));
+    expect(store.status).toBe(statusAfterPick);
+    expect(store.canChooseAgain).toBe(true);
+
+    store.chooseAgain();
+    expect(store.status).toBe("choosing");
+    expect(store.searchResults).toEqual([result]);
+    expect(store.guessedFrom).toBe("Frieren");
+    expect(store.anime).toBeNull();
+    expect(store.error).toBeNull();
+  });
+
+  it("has no list to go back to after a direct lookup", async () => {
+    await flowResult(store.resolve(String(frieren.aid)));
+    expect(store.canChooseAgain).toBe(false);
+  });
 });

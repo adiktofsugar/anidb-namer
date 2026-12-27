@@ -20,6 +20,7 @@ export function registerNamerIpc(ipcMain: Pick<IpcMain, "handle">, api: NamerApi
   const handlers: NamerHandlers = {
     getAnime: ([aid]) => api.getAnime(aid),
     searchTitles: ([query], reportProgress) => api.searchTitles(query, reportProgress),
+    guessAnime: ([folder, files], reportProgress) => api.guessAnime(folder, files, reportProgress),
     listFolder: ([folder]) => api.listFolder(folder),
     planFolder: ([files, anime, offset]) => api.planFolder(files, anime, offset),
     existingPaths: ([paths]) => api.existingPaths(paths),

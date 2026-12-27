@@ -18,6 +18,7 @@
       "files": [
         "src/**",
         "!src/**/__test__/**",
+        "build/icon.png",
         "electron.vite.config.ts",
         "tsconfig.json",
         "../../tsconfig.json",
@@ -34,6 +35,7 @@
         "build"
       ],
       "files": [
+        "build/icon.png",
         "electron-builder.config.ts",
         "package.json"
       ],

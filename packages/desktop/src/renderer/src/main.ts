@@ -19,5 +19,6 @@ mount(App, {
     animeStore: container.resolve(AnimeStore),
     session: container.resolve(RenameSessionStore),
     pickFolder: window.desktop.pickFolder,
+    pathForFile: window.desktop.pathForFile,
   },
 });

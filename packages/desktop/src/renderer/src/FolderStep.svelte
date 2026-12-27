@@ -17,7 +17,7 @@
       {folder === null ? "Choose folder" : "Change folder"}
     </button>
     {#if folder === null}
-      <span class="muted">Pick the folder with the files you want to rename.</span>
+      <span class="muted">Pick the folder with the files you want to rename, or drop it here.</span>
     {:else}
       <span class="folder">{folder}</span>
       <span class="muted">{countFiles(fileCount)}</span>

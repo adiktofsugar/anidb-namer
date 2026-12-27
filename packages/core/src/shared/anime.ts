@@ -49,6 +49,13 @@ export interface SearchResult {
   matchedTitle: string;
 }
 
+/** Anime that a folder's files might be from, best match first. */
+export interface AnimeGuess {
+  /** The title that was searched for, or null if the names didn't contain one. */
+  query: string | null;
+  results: SearchResult[];
+}
+
 export interface RenameResult {
   renamed: { from: string; to: string }[];
   skipped: { file: string; reason: string }[];

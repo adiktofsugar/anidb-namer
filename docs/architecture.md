@@ -51,6 +51,18 @@ checkboxes, so it selects every file from the series and skips those without an 
 If no file's episode is in the anime, `loadFolder` selects nothing. The numbers probably count from an
 earlier season, and only the user knows how they line up.
 
+## Guessing the anime
+
+`AnimeGuesser` suggests anime from the titles in the filenames, then from the folder's name, or its
+parent's if the folder is just "Season 2". Titles that match exactly, season included, come before
+fuzzy matches, because fuzzy ranking often puts season 1 above the season in the filename.
+
+A guess is only ever a list to pick from. An exact title can still be the wrong anime: "Fruits Basket"
+is the 2001 series, but files of the 2019 one are often named the same.
+
+The desktop app guesses again whenever a different folder is opened. Keeping the old anime would be
+risky, since another season's files usually pass for the same series.
+
 ## Writing stores
 
 - `NamerApi` arguments and results are plain JSON, because the desktop app sends them over IPC.

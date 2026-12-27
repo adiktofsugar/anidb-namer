@@ -1,5 +1,6 @@
 import type {
   Anime,
+  AnimeGuess,
   DownloadProgress,
   FolderPlan,
   PlanEntry,
@@ -18,6 +19,8 @@ import type {
 export interface NamerApi {
   getAnime(aid: number): Promise<Anime>;
   searchTitles(query: string, onProgress?: DownloadProgress): Promise<SearchResult[]>;
+  /** Which anime a folder is probably for, going by the names of its files and the folder. */
+  guessAnime(folder: string, files: string[], onProgress?: DownloadProgress): Promise<AnimeGuess>;
   /** Video and subtitle files directly inside the folder, in natural order. */
   listFolder(folder: string): Promise<string[]>;
   planFolder(files: string[], anime: Anime, offset: number): Promise<FolderPlan>;

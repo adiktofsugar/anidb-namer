@@ -38,17 +38,21 @@ Decisions and lasting facts are in `docs/architecture.md` and `docs/electron.md`
   shifting or by counting up. This covers the CLI's `--ep-offset` and `--eps`.
 - Styling and layout, following the system's light or dark theme.
 
+## Done (Step 5)
+
+- Opening a folder lists the anime it might be for, going by the file and folder names. The user
+  always picks. Changing folders clears the anime.
+- Folders can be dropped on the window.
+- App icon.
+
 ## Remaining work
 
-1. Guess the anime from the folder, so the URL doesn't have to be entered.
-2. Drag-and-drop for folders.
-3. App icon (it has Electron's default).
-4. Once the repo is public: a CI workflow that builds installers on Windows, Linux, and macOS
+1. Once the repo is public: a CI workflow that builds installers on Windows, Linux, and macOS
    runners. Add Linux (AppImage) and macOS targets to `electron-builder.config.ts`; macOS needs a
    Mac to build. A Windows runner doesn't need Wine.
-5. Code signing: Windows to avoid SmartScreen warnings, and macOS signing and notarization.
-6. Rename openings, endings, specials, and trailers: see [non-regular-files.md](non-regular-files.md).
-7. Low priority: renames where one file's new name is another file's current name. Useful for fixing
+2. Code signing: Windows to avoid SmartScreen warnings, and macOS signing and notarization.
+3. Rename openings, endings, specials, and trailers: see [non-regular-files.md](non-regular-files.md).
+4. Low priority: renames where one file's new name is another file's current name. Useful for fixing
    a wrong offset after renaming, when every file has to move by 1 or 2 episodes. The existing-file
    check has to ignore files that are themselves moving, and the renames need a safe order or
    temporary names.

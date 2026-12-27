@@ -9,6 +9,7 @@ type Handler = Parameters<IpcMain["handle"]>[1];
 const handlers = new Map<string, Handler>();
 const send = vi.fn();
 let windowClosed: boolean;
+let api: FakeNamerApi;
 
 beforeEach(() => {
   handlers.clear();
@@ -19,7 +20,8 @@ beforeEach(() => {
       handlers.set(channel, handler);
     },
   };
-  registerNamerIpc(ipcMain, new FakeNamerApi());
+  api = new FakeNamerApi();
+  registerNamerIpc(ipcMain, api);
 });
 
 function call(channel: string, requestId: number, args: unknown[]): Promise<unknown> {
@@ -32,6 +34,14 @@ function call(channel: string, requestId: number, args: unknown[]): Promise<unkn
 it("returns values and failures without throwing", async () => {
   expect(await call("namer:getAnime", 1, [frieren.aid])).toEqual({ ok: true, value: frieren });
   expect(await call("namer:getAnime", 2, [5])).toEqual({ ok: false, message: "AniDB has no anime with aid 5." });
+});
+
+it("passes the folder and its files to the guess", async () => {
+  const guess = { query: "Frieren", results: [] };
+  const guessAnime = vi.spyOn(api, "guessAnime").mockResolvedValue(guess);
+  const files = ["/shows/a.mkv"];
+  expect(await call("namer:guessAnime", 3, ["/shows", files])).toEqual({ ok: true, value: guess });
+  expect(guessAnime).toHaveBeenCalledWith("/shows", files, expect.any(Function));
 });
 
 it("sends rename progress tagged with the request", async () => {
