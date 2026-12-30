@@ -11,7 +11,7 @@
     "e2e-test": "npm run e2e-test -w @anidb-namer/desktop",
     "cli": "node packages/cli/bin/anidb-name.js"
   },
-  "author": "",
+  "author": "Sean McCollum",
   "license": "ISC",
   "type": "module",
   "devDependencies": {

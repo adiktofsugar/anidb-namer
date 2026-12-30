@@ -6,45 +6,6 @@ stores) with the CLI. The terminal UI was good enough to prove the idea; real ed
 
 Decisions and lasting facts are in `docs/architecture.md` and `docs/electron.md`.
 
-## Done (Step 1)
-
-- npm workspaces: `packages/core` (services, api, stores, shared) and `packages/cli`.
-- All UI state lives in MobX stores (`AnimeStore`, `RenameSessionStore`). The CLI is now
-  just a terminal renderer for them.
-- Stores and shared code are Node-free and reach the outside world only through the
-  injected `NamerApi` (`NAMER_API` token). The CLI injects `LocalNamerApi`.
-
-## Done (Step 2)
-
-- `packages/desktop`: an electron-vite app running the shared stores in the renderer through
-  `IpcNamerApi`, with `LocalNamerApi` in the main process.
-- `fromMobx(() => expr)` makes store state reactive in Svelte.
-- A bare screen: look up an anime, choose a folder, preview, and rename. Renaming is only
-  enabled when every file matches an episode with no problems
-  (`RenameSessionStore.isExactMatch`).
-- `npm run e2e-test` renames real files through the built app.
-
-## Done (Step 3)
-
-- `npm run package` builds a one-click, per-user Windows installer from WSL.
-- Verified on Windows: install, reinstall, uninstall, and the e2e tests against the installed
-  app (`ANIDB_NAMER_EXE`).
-
-## Done (Step 4)
-
-- Folder first, then anime. The folder's files are listed before there's an anime.
-- Files can be deselected. Ones without a matching episode block renaming until they are.
-- Episode numbers are edited in the list, and a change can be carried down to the files below, by
-  shifting or by counting up. This covers the CLI's `--ep-offset` and `--eps`.
-- Styling and layout, following the system's light or dark theme.
-
-## Done (Step 5)
-
-- Opening a folder lists the anime it might be for, going by the file and folder names. The user
-  always picks. Changing folders clears the anime.
-- Folders can be dropped on the window.
-- App icon.
-
 ## Remaining work
 
 1. Once the repo is public: a CI workflow that builds installers on Windows, Linux, and macOS
@@ -56,3 +17,46 @@ Decisions and lasting facts are in `docs/architecture.md` and `docs/electron.md`
    a wrong offset after renaming, when every file has to move by 1 or 2 episodes. The existing-file
    check has to ignore files that are themselves moving, and the renames need a safe order or
    temporary names.
+5. Editable output pattern: see below.
+6. Season names without a hardcoded list of spellings: see below.
+
+## Output pattern
+
+New names are always `<English title> - <ep> - <episode title>`. Let the user change that with a
+pattern such as `{name} - {ep} - {title}`.
+
+- Desktop: a text box showing the current pattern, with autocomplete for the tokens. The new names in
+  the file list update as it's edited.
+- CLI: an `--output-pattern <pattern>` option.
+- Remember the last pattern, so it doesn't have to be entered every time. Save it in the user's config
+  folder (`envPaths(...).config`), not the cache folder, which people expect to be safe to delete.
+- `TargetNamer` is the only place names are built, so both apps get it from there. The extension is
+  always kept and isn't part of the pattern.
+
+To decide:
+
+- Which tokens: at least the anime's name, episode number, and episode title. Maybe the main (romaji)
+  title, season, and year.
+- Whether the CLI uses the pattern saved by the desktop app, and whether `--output-pattern` saves one.
+- What happens to the separator when a token is empty. An episode without a title currently drops the
+  last ` - `.
+- A pattern without `{ep}` gives every file the same name. The duplicate check blocks that, but the
+  pattern box should say why.
+
+## Season names
+
+`AnimeGuesser` looks for exact titles by spelling the season out as `S2`, `Season 2`, and `2`
+(`titleVariants`), so AniDB titles written any other way, such as "2nd Season", are left to fuzzy search,
+which often ranks season 1 first.
+
+Idea: parse both sides instead of guessing spellings. anitomy already reads "S2", "Season 2",
+"2nd Season", and "Second Season" as season 2, so AniDB's titles could go through it too, and be
+compared by base title and season number.
+
+- anitomy doesn't see a season in "Part 2", "II", or a bare "2". The exact comparison has to stay for
+  those, or they need rules of their own.
+- It sometimes leaves the season in the title: `[G] Show S2 - 01.mkv` gives "Show S2" and season 2.
+  `TRAILING_SEASON` works around that.
+- It cuts some bare titles short ("Attack on Titan"), so parsed titles should add to the exact
+  comparison, not replace it.
+- Check how long parsing the whole title dump takes. It may need to be limited to likely titles.
