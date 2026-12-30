@@ -10,6 +10,8 @@ const config: Configuration = {
   // electron-builder only looks for Electron in this package, but npm hoists it to the root.
   electronVersion: electronPackage.version,
   directories: { output: "dist" },
+  // GitHub replaces spaces in release file names, and the default name doesn't say which Mac is which.
+  artifactName: "anidb-namer-${version}-${os}-${arch}.${ext}",
   files: ["out/**"],
   // Returning false leaves node_modules out; electron-vite already bundled everything.
   beforeBuild: async () => false,

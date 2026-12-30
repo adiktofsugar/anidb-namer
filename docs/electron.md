@@ -34,6 +34,20 @@ map to plain values instead of returning an observable array.
 Linux it runs the unit tests, builds the installer, and runs the e2e tests against the packaged app.
 The installers are attached to the run as artifacts; downloading them needs a GitHub login.
 
+## Releasing
+
+Pushing a `v*` tag runs CI and, if every platform passes, publishes the installers as a GitHub
+Release. The tag has to match the version in `packages/desktop/package.json`.
+
+```sh
+npm version 1.1.0 --workspaces --include-workspace-root --no-git-tag-version
+git commit -am "Release 1.1.0"
+git tag v1.1.0
+git push origin main v1.1.0
+```
+
+The download instructions at the top of each release come from `.github/release-notes.md`.
+
 ## Building for macOS and Linux
 
 - `npm run package-mac` writes a `.dmg` each for Apple Silicon (`arm64`) and Intel. It needs a Mac.
@@ -44,7 +58,7 @@ The installers are attached to the run as artifacts; downloading them needs a Gi
 
 ## Building the Windows installer
 
-`npm run package` writes `packages/desktop/dist/AniDB Namer Setup <version>.exe`, a one-click
+`npm run package` writes `packages/desktop/dist/anidb-namer-<version>-win-x64.exe`, a one-click
 installer for the current user. It isn't signed, so SmartScreen may warn about downloaded copies.
 
 ### Wine (Linux only)

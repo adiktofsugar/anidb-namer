@@ -8,16 +8,14 @@ Decisions and lasting facts are in `docs/architecture.md` and `docs/electron.md`
 
 ## Remaining work
 
-1. Publish the installers as a GitHub Release when a version tag is pushed. Workflow artifacts expire
-   and need a GitHub login to download.
-2. Code signing: Windows to avoid SmartScreen warnings, and macOS signing and notarization.
-3. Rename openings, endings, specials, and trailers: see [non-regular-files.md](non-regular-files.md).
-4. Low priority: renames where one file's new name is another file's current name. Useful for fixing
+1. Code signing: Windows to avoid SmartScreen warnings, and macOS signing and notarization.
+2. Rename openings, endings, specials, and trailers: see [non-regular-files.md](non-regular-files.md).
+3. Low priority: renames where one file's new name is another file's current name. Useful for fixing
    a wrong offset after renaming, when every file has to move by 1 or 2 episodes. The existing-file
    check has to ignore files that are themselves moving, and the renames need a safe order or
    temporary names.
-5. Editable output pattern: see below.
-6. Season names without a hardcoded list of spellings: see below.
+4. Editable output pattern: see below.
+5. Season names without a hardcoded list of spellings: see below.
 
 ## Output pattern
 

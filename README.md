@@ -17,6 +17,11 @@ anidb-name <anime> --eps <a>-<b> <folder|files...>
 Files are renamed to `<English title> - <ep> - <episode title>.<ext>`. Before anything is
 renamed you get a list of `original -> new`; pick a row to change its episode, then Apply.
 
+## Desktop app
+
+Download it for Windows, macOS, or Linux from the
+[latest release](https://github.com/adiktofsugar/anidb-namer/releases/latest).
+
 ## Setup
 
 ```sh
