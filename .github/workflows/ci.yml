@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      # A failure on one platform says nothing about the others.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+            package-script: package
+            installer: packages/desktop/dist/*.exe
+            executable: packages/desktop/dist/win-unpacked/AniDB Namer.exe
+          - name: macOS
+            runner: macos-latest
+            package-script: package-mac
+            installer: packages/desktop/dist/*.dmg
+            executable: packages/desktop/dist/mac-arm64/AniDB Namer.app/Contents/MacOS/AniDB Namer
+          - name: Linux
+            runner: ubuntu-latest
+            package-script: package-linux
+            installer: packages/desktop/dist/*.AppImage
+            executable: packages/desktop/dist/linux-unpacked/anidb-namer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run ${{ matrix.package-script }}
+      # Packaging can break an app that works from the local build, so test the packaged one.
+      - run: npm run e2e-test
+        env:
+          ANIDB_NAMER_EXE: ${{ github.workspace }}/${{ matrix.executable }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AniDB Namer (${{ matrix.name }})
+          path: ${{ matrix.installer }}
+          if-no-files-found: error

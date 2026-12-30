@@ -28,6 +28,20 @@ map to plain values instead of returning an observable array.
   electron-vite expects it to be there already. The scripts run this first.
 - **Separate renderer tsconfig**: DOM types clash with Node's in core's services.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request. On Windows, macOS, and
+Linux it runs the unit tests, builds the installer, and runs the e2e tests against the packaged app.
+The installers are attached to the run as artifacts; downloading them needs a GitHub login.
+
+## Building for macOS and Linux
+
+- `npm run package-mac` writes a `.dmg` each for Apple Silicon (`arm64`) and Intel. It needs a Mac.
+  The app is only ad-hoc signed, not notarized, so macOS blocks a downloaded copy until it's allowed
+  under System Settings > Privacy & Security.
+- `npm run package-linux` writes an x64 `.AppImage`. Downloading usually drops the executable bit, so
+  run `chmod +x` on it first.
+
 ## Building the Windows installer
 
 `npm run package` writes `packages/desktop/dist/AniDB Namer Setup <version>.exe`, a one-click
@@ -51,8 +65,9 @@ sudo dnf install wine-core.x86_64 wine-core.i686
 ## Icon
 
 `packages/desktop/build/icon.png` is cropped from `icon-source.png`. electron-builder finds it by its
-name and makes the `.ico` from it, so it isn't in the config. It has to be at least 256x256. The main
-process also uses it as the window icon, which is the only one Linux shows.
+name and makes the `.ico` from it, so it isn't in the config. It has to be at least 256x256. macOS
+needs at least 512x512, so its icon is made from `icon-source.png`. The main process also uses
+`icon.png` as the window icon.
 
 ## App ID
 
@@ -62,12 +77,13 @@ a different ID as a different app, so changing it breaks upgrades for anyone who
 ## Watching the e2e tests
 
 On Linux the e2e tests run without opening a window. To watch them, use
-`SHOW_WINDOW=1 npm run e2e-test`. On Windows the window always shows.
+`SHOW_WINDOW=1 npm run e2e-test`. On Windows and macOS the window always shows.
 
 ## Testing an installed copy
 
-The e2e tests drive the local build by default. To test an installed copy, run them with Node on
-Windows and set `ANIDB_NAMER_EXE` to the path of `AniDB Namer.exe`.
+The e2e tests drive the local build by default. To test an installed or packaged copy, set
+`ANIDB_NAMER_EXE` to the full path of its executable. For the Windows app, run them with Node on
+Windows.
 
 ## Why these tools
 

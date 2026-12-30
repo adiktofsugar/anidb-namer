@@ -15,6 +15,15 @@ const config: Configuration = {
   beforeBuild: async () => false,
   win: { target: { target: "nsis", arch: "x64" } },
   nsis: { oneClick: true, perMachine: false },
+  mac: {
+    target: { target: "dmg", arch: ["arm64", "x64"] },
+    // macOS icons have to be at least 512x512, and icon.png is smaller.
+    icon: "build/icon-source.png",
+    category: "public.app-category.utilities",
+    // Ad-hoc signing. Apple Silicon refuses to run an app with no signature at all.
+    identity: "-",
+  },
+  linux: { target: { target: "AppImage", arch: "x64" }, category: "Utility" },
   publish: null,
 };
 

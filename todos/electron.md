@@ -8,9 +8,8 @@ Decisions and lasting facts are in `docs/architecture.md` and `docs/electron.md`
 
 ## Remaining work
 
-1. Once the repo is public: a CI workflow that builds installers on Windows, Linux, and macOS
-   runners. Add Linux (AppImage) and macOS targets to `electron-builder.config.ts`; macOS needs a
-   Mac to build. A Windows runner doesn't need Wine.
+1. Publish the installers as a GitHub Release when a version tag is pushed. Workflow artifacts expire
+   and need a GitHub login to download.
 2. Code signing: Windows to avoid SmartScreen warnings, and macOS signing and notarization.
 3. Rename openings, endings, specials, and trailers: see [non-regular-files.md](non-regular-files.md).
 4. Low priority: renames where one file's new name is another file's current name. Useful for fixing

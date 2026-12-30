@@ -8,6 +8,7 @@ const packageDir = path.resolve(import.meta.dirname, "..");
 /** Tests an installed copy of the app instead of the local build. */
 const installedExe = process.env.ANIDB_NAMER_EXE;
 const isWindows = process.platform === "win32";
+const isMac = process.platform === "darwin";
 const isLinux = process.platform === "linux";
 const showWindow = process.env.SHOW_WINDOW === "1";
 const AID = 1;
@@ -19,19 +20,14 @@ let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  test.skip(process.platform === "darwin", "macOS has no environment variable that moves the cache");
-
   tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "anidb-namer-e2e-"));
   folder = path.join(tempDir, "shows");
   await fs.mkdir(folder);
   const cacheHome = path.join(tempDir, "cache");
-  const appCacheDir = isWindows
-    ? path.join(cacheHome, "anidb-namer", "Cache")
-    : path.join(cacheHome, "anidb-namer");
+  const { cacheVariable, appCacheDir } = cacheLocation(cacheHome);
   await seedAnimeCache(appCacheDir, AID, "Test Show");
   await seedAnimeCache(appCacheDir, OTHER_AID, "Unrelated Series");
   await seedTitleDump(appCacheDir);
-  const cacheVariable = isWindows ? "LOCALAPPDATA" : "XDG_CACHE_HOME";
   const appArgs = installedExe ? [] : [packageDir];
   // Electron has no headless mode of its own, and only Chromium's Linux build can run without a display.
   const displayArgs = isLinux && !showWindow ? ["--ozone-platform=headless"] : [];
@@ -53,6 +49,18 @@ test.afterEach(async () => {
     await fs.rm(tempDir, { recursive: true, force: true });
   }
 });
+
+/** The environment variable that moves the app's cache under `cacheHome`, and where it ends up. */
+function cacheLocation(cacheHome: string): { cacheVariable: string; appCacheDir: string } {
+  if (isWindows) {
+    return { cacheVariable: "LOCALAPPDATA", appCacheDir: path.join(cacheHome, "anidb-namer", "Cache") };
+  }
+  if (isMac) {
+    // macOS has no variable for the cache alone, so the whole home folder moves.
+    return { cacheVariable: "HOME", appCacheDir: path.join(cacheHome, "Library", "Caches", "anidb-namer") };
+  }
+  return { cacheVariable: "XDG_CACHE_HOME", appCacheDir: path.join(cacheHome, "anidb-namer") };
+}
 
 function definedEnv(): Record<string, string> {
   const env: Record<string, string> = {};

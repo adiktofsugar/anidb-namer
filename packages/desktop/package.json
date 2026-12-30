@@ -9,6 +9,8 @@
     "start": "install-electron && electron-vite dev",
     "build": "wireit",
     "package": "wireit",
+    "package-mac": "wireit",
+    "package-linux": "wireit",
     "e2e-test": "wireit",
     "typecheck": "tsc --noEmit && svelte-check --tsconfig src/renderer/tsconfig.json"
   },
@@ -40,7 +42,41 @@
         "package.json"
       ],
       "output": [
-        "dist/**"
+        "dist/*.exe",
+        "dist/*.exe.blockmap",
+        "dist/win-unpacked/**"
+      ]
+    },
+    "package-mac": {
+      "command": "electron-builder --mac --config electron-builder.config.ts",
+      "dependencies": [
+        "build"
+      ],
+      "files": [
+        "build/icon-source.png",
+        "electron-builder.config.ts",
+        "package.json"
+      ],
+      "output": [
+        "dist/*.dmg",
+        "dist/*.dmg.blockmap",
+        "dist/mac/**",
+        "dist/mac-arm64/**"
+      ]
+    },
+    "package-linux": {
+      "command": "electron-builder --linux --config electron-builder.config.ts",
+      "dependencies": [
+        "build"
+      ],
+      "files": [
+        "build/icon.png",
+        "electron-builder.config.ts",
+        "package.json"
+      ],
+      "output": [
+        "dist/*.AppImage",
+        "dist/linux-unpacked/**"
       ]
     },
     "e2e-test": {

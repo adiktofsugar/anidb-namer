@@ -8,6 +8,8 @@
     "start": "npm start -w @anidb-namer/desktop",
     "build": "npm run build -w @anidb-namer/desktop",
     "package": "npm run package -w @anidb-namer/desktop",
+    "package-mac": "npm run package-mac -w @anidb-namer/desktop",
+    "package-linux": "npm run package-linux -w @anidb-namer/desktop",
     "e2e-test": "npm run e2e-test -w @anidb-namer/desktop",
     "cli": "node packages/cli/bin/anidb-name.js"
   },

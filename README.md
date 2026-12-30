@@ -33,7 +33,9 @@ npm run typecheck   # tsc, all packages
 npm start           # desktop app, with hot reload
 npm run build       # build the desktop app (skipped if nothing changed)
 npm run package     # build the Windows installer (see docs/electron.md)
-npm run e2e-test    # build if needed, then drive the real app with Playwright (Linux)
+npm run package-mac   # build the macOS .dmg files (needs a Mac)
+npm run package-linux # build the Linux AppImage
+npm run e2e-test    # build if needed, then drive the real app with Playwright
 npm run cli -- <args> # run the CLI without linking
 ```
 
@@ -46,7 +48,7 @@ npm workspaces:
 More detail:
 
 - [docs/architecture.md](docs/architecture.md): what belongs in each package and in a store.
-- [docs/electron.md](docs/electron.md): the desktop app, and building the Windows installer.
+- [docs/electron.md](docs/electron.md): the desktop app, and building the installers.
 
 ## AniDB client registration
 
